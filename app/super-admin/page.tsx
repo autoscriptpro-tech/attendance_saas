@@ -133,7 +133,7 @@ export default async function SuperAdminPage() {
             <div>
               <h2 className="text-xl font-bold text-white">Client Tenant Organizations</h2>
               <p className="text-xs text-slate-400">
-                Manage access validity periods, provision new accounts, and extend 30-day subscriptions.
+                Manage custom license dates, provision new accounts, and monitor tenant subscriptions.
               </p>
             </div>
             <CreateTenantModal />

@@ -4,18 +4,14 @@ import { getDb } from "@/db";
 import { tenants } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { getDaysRemaining, formatDateOnly } from "@/lib/utils";
-import Link from "next/link";
 import {
   QrCode,
-  Users,
-  Camera,
-  ClipboardList,
-  UserCheck,
   LogOut,
   Clock,
   ShieldCheck,
   AlertTriangle,
 } from "lucide-react";
+import { DashboardDesktopNav, DashboardMobileNav } from "@/components/DashboardNav";
 
 export const dynamic = "force-dynamic";
 
@@ -98,36 +94,7 @@ export default async function DashboardLayout({
             </div>
 
             {/* Middle Nav Links */}
-            <nav className="hidden sm:flex items-center gap-1">
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
-              >
-                <Users className="w-4 h-4" />
-                <span>Members</span>
-              </Link>
-              <Link
-                href="/dashboard/scanner"
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
-              >
-                <Camera className="w-4 h-4" />
-                <span>QR Scanner</span>
-              </Link>
-              <Link
-                href="/dashboard/profile"
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
-              >
-                <UserCheck className="w-4 h-4" />
-                <span>Student Profile</span>
-              </Link>
-              <Link
-                href="/dashboard/logs"
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
-              >
-                <ClipboardList className="w-4 h-4" />
-                <span>Attendance Logs</span>
-              </Link>
-            </nav>
+            <DashboardDesktopNav />
 
             {/* Right: User / Logout */}
             <div className="flex items-center gap-3">
@@ -150,36 +117,7 @@ export default async function DashboardLayout({
           </div>
 
           {/* Mobile Tab Links */}
-          <div className="sm:hidden flex items-center justify-around py-2.5 border-t border-slate-100 text-xs font-semibold">
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-1.5 text-slate-700 hover:text-indigo-600 py-1"
-            >
-              <Users className="w-4 h-4" />
-              <span>Members</span>
-            </Link>
-            <Link
-              href="/dashboard/scanner"
-              className="flex items-center gap-1.5 text-slate-700 hover:text-indigo-600 py-1"
-            >
-              <Camera className="w-4 h-4" />
-              <span>Scanner</span>
-            </Link>
-            <Link
-              href="/dashboard/profile"
-              className="flex items-center gap-1.5 text-slate-700 hover:text-indigo-600 py-1"
-            >
-              <UserCheck className="w-4 h-4" />
-              <span>Profile</span>
-            </Link>
-            <Link
-              href="/dashboard/logs"
-              className="flex items-center gap-1.5 text-slate-700 hover:text-indigo-600 py-1"
-            >
-              <ClipboardList className="w-4 h-4" />
-              <span>Logs</span>
-            </Link>
-          </div>
+          <DashboardMobileNav />
         </div>
       </header>
 

@@ -11,6 +11,9 @@ import {
   Calendar,
   Filter,
   Download,
+  CloudUpload,
+  Loader2,
+  ExternalLink,
 } from "lucide-react";
 
 interface LogsClientProps {
@@ -20,6 +23,11 @@ interface LogsClientProps {
 export default function LogsClient({ logs }: LogsClientProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [archiving, setArchiving] = useState(false);
+  const [archiveInfo, setArchiveInfo] = useState<{
+    url?: string;
+    error?: string;
+  } | null>(null);
 
   const filteredLogs = logs.filter((log) => {
     const term = searchTerm.toLowerCase();
@@ -37,9 +45,7 @@ export default function LogsClient({ logs }: LogsClientProps) {
     return `"${safe.replace(/"/g, '""')}"`;
   };
 
-  const exportCSV = () => {
-    if (filteredLogs.length === 0) return;
-
+  const buildCsvString = () => {
     const headers = ["Scan Time", "Registration No", "Full Name", "Phone", "Status"];
     const rows = filteredLogs.map((log) => [
       escapeCsvCell(log.scanned_at),
@@ -49,11 +55,15 @@ export default function LogsClient({ logs }: LogsClientProps) {
       escapeCsvCell(log.scan_status),
     ]);
 
-    const csvContent = [
+    return [
       headers.map(escapeCsvCell).join(","),
       ...rows.map((e) => e.join(",")),
     ].join("\n");
+  };
 
+  const exportCSV = () => {
+    if (filteredLogs.length === 0) return;
+    const csvContent = buildCsvString();
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -63,6 +73,33 @@ export default function LogsClient({ logs }: LogsClientProps) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  };
+
+  const archiveToCloud = async () => {
+    if (filteredLogs.length === 0 || archiving) return;
+    setArchiving(true);
+    setArchiveInfo(null);
+    try {
+      const res = await fetch("/api/storage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: `attendance_logs_${new Date().toISOString().split("T")[0]}.csv`,
+          content: buildCsvString(),
+          contentType: "text/csv",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setArchiveInfo({ error: data?.error || "Cloud archive failed." });
+      } else {
+        setArchiveInfo({ url: data.downloadUrl });
+      }
+    } catch {
+      setArchiveInfo({ error: "Network error while archiving to cloud." });
+    } finally {
+      setArchiving(false);
+    }
   };
 
   return (
@@ -78,15 +115,63 @@ export default function LogsClient({ logs }: LogsClientProps) {
           </p>
         </div>
 
-        <button
-          onClick={exportCSV}
-          disabled={filteredLogs.length === 0}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white rounded-xl text-sm font-semibold transition-all cursor-pointer shadow-xs"
-        >
-          <Download className="w-4 h-4" />
-          <span>Export CSV</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={archiveToCloud}
+            disabled={filteredLogs.length === 0 || archiving}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white rounded-xl text-sm font-semibold transition-all cursor-pointer shadow-xs"
+          >
+            {archiving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <CloudUpload className="w-4 h-4" />
+            )}
+            <span>{archiving ? "Saving..." : "Save to Cloud"}</span>
+          </button>
+
+          <button
+            onClick={exportCSV}
+            disabled={filteredLogs.length === 0}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white rounded-xl text-sm font-semibold transition-all cursor-pointer shadow-xs"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export CSV</span>
+          </button>
+        </div>
       </div>
+
+      {archiveInfo && (
+        <div
+          className={`p-3.5 rounded-xl text-xs flex items-center justify-between ${
+            archiveInfo.url
+              ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+              : "bg-rose-50 border border-rose-200 text-rose-800"
+          }`}
+        >
+          {archiveInfo.url ? (
+            <span className="flex items-center gap-2 font-medium">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              Snapshot archived to Neon Object Storage!
+              <a
+                href={archiveInfo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 underline font-semibold text-indigo-700"
+              >
+                Download Snapshot <ExternalLink className="w-3 h-3" />
+              </a>
+            </span>
+          ) : (
+            <span>{archiveInfo.error}</span>
+          )}
+          <button
+            onClick={() => setArchiveInfo(null)}
+            className="underline font-semibold ml-4"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

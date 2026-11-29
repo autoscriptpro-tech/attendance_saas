@@ -16,6 +16,20 @@ async function verifySuperAdmin() {
   return user;
 }
 
+function parseLicenseEndDate(rawDate: string): Date | null {
+  const trimmed = rawDate?.trim();
+  if (!trimmed) return null;
+
+  // If YYYY-MM-DD, set to end of that day (23:59:59)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const parsed = new Date(`${trimmed}T23:59:59.000Z`);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 export async function createTenant(formData: FormData) {
   try {
     await verifySuperAdmin();
@@ -23,8 +37,8 @@ export async function createTenant(formData: FormData) {
     const name = (formData.get("name") as string)?.trim();
     const email = (formData.get("email") as string)?.trim().toLowerCase();
     const password = (formData.get("password") as string)?.trim();
-    const daysStr = formData.get("days") as string;
-    const initialDays = daysStr ? parseInt(daysStr, 10) : 30;
+    const customDateStr = (formData.get("valid_until") as string)?.trim();
+    const daysStr = (formData.get("days") as string)?.trim();
 
     if (!name || !email || !password) {
       return {
@@ -40,9 +54,24 @@ export async function createTenant(formData: FormData) {
       };
     }
 
+    let validUntilDate: Date;
+    if (customDateStr) {
+      const parsed = parseLicenseEndDate(customDateStr);
+      if (!parsed) {
+        return { success: false, error: "Invalid custom license date." };
+      }
+      validUntilDate = parsed;
+    } else {
+      const initialDays = daysStr ? parseInt(daysStr, 10) : 30;
+      if (Number.isNaN(initialDays) || initialDays < 1) {
+        return { success: false, error: "Subscription days must be at least 1." };
+      }
+      validUntilDate = new Date();
+      validUntilDate.setDate(validUntilDate.getDate() + initialDays);
+    }
+
     const db = getDb();
 
-    // Check if email already exists
     const [existingUser] = await db
       .select({ id: users.id })
       .from(users)
@@ -71,9 +100,6 @@ export async function createTenant(formData: FormData) {
       return { success: false, error: "Failed to create admin user." };
     }
 
-    const validUntilDate = new Date();
-    validUntilDate.setDate(validUntilDate.getDate() + initialDays);
-
     try {
       await db.insert(tenants).values({
         name,
@@ -81,7 +107,6 @@ export async function createTenant(formData: FormData) {
         valid_until: validUntilDate.toISOString(),
       });
     } catch (tenantError: unknown) {
-      // Rollback user creation if tenant insert fails
       await db.delete(users).where(eq(users.id, createdUser.id));
       const msg =
         tenantError instanceof Error ? tenantError.message : "Unknown error";
@@ -131,6 +156,92 @@ export async function extendTenantValidity(
 
     revalidatePath("/super-admin");
     return { success: true, newValidUntil: newValidUntil.toISOString() };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error occurred";
+    return { success: false, error: message };
+  }
+}
+
+export async function setTenantLicenseDate(
+  tenantId: string,
+  validUntilDateStr: string
+) {
+  try {
+    await verifySuperAdmin();
+
+    const parsed = parseLicenseEndDate(validUntilDateStr);
+    if (!parsed) {
+      return { success: false, error: "Please provide a valid license date." };
+    }
+
+    const db = getDb();
+    const [tenant] = await db
+      .select({ id: tenants.id })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+
+    if (!tenant) {
+      return { success: false, error: "Tenant not found." };
+    }
+
+    const iso = parsed.toISOString();
+    await db
+      .update(tenants)
+      .set({ valid_until: iso })
+      .where(eq(tenants.id, tenantId));
+
+    revalidatePath("/super-admin");
+    return { success: true, newValidUntil: iso };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error occurred";
+    return { success: false, error: message };
+  }
+}
+
+export async function revokeTenantLicense(tenantId: string) {
+  try {
+    await verifySuperAdmin();
+
+    const db = getDb();
+    const expiredIso = new Date(Date.now() - 60_000).toISOString();
+
+    await db
+      .update(tenants)
+      .set({ valid_until: expiredIso })
+      .where(eq(tenants.id, tenantId));
+
+    revalidatePath("/super-admin");
+    return { success: true, newValidUntil: expiredIso };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error occurred";
+    return { success: false, error: message };
+  }
+}
+
+export async function deleteTenant(tenantId: string) {
+  try {
+    await verifySuperAdmin();
+
+    const db = getDb();
+    const [tenant] = await db
+      .select({ id: tenants.id, admin_user_id: tenants.admin_user_id })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+
+    if (!tenant) {
+      return { success: false, error: "Tenant not found." };
+    }
+
+    await db.delete(tenants).where(eq(tenants.id, tenantId));
+
+    if (tenant.admin_user_id) {
+      await db.delete(users).where(eq(users.id, tenant.admin_user_id));
+    }
+
+    revalidatePath("/super-admin");
+    return { success: true };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Unknown error occurred";
     return { success: false, error: message };

@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X, Building2, Mail, Lock, Calendar, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Plus,
+  X,
+  Building2,
+  Mail,
+  Lock,
+  Calendar,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 import { createTenant } from "@/app/super-admin/actions";
 
 export default function CreateTenantModal() {
@@ -9,6 +19,13 @@ export default function CreateTenantModal() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [licenseMode, setLicenseMode] = useState<"days" | "date">("days");
+  const [days, setDays] = useState(30);
+  const [customDate, setCustomDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().split("T")[0];
+  });
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -16,6 +33,14 @@ export default function CreateTenantModal() {
     setLoading(true);
 
     const formData = new FormData(e.currentTarget);
+    if (licenseMode === "days") {
+      formData.delete("valid_until");
+      formData.set("days", String(days));
+    } else {
+      formData.delete("days");
+      formData.set("valid_until", customDate);
+    }
+
     const result = await createTenant(formData);
 
     setLoading(false);
@@ -27,7 +52,7 @@ export default function CreateTenantModal() {
       setTimeout(() => {
         setSuccess(false);
         setIsOpen(false);
-      }, 1200);
+      }, 1000);
     }
   };
 
@@ -128,21 +153,82 @@ export default function CreateTenantModal() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Initial Subscription Period (Days)
-                </label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-500 pointer-events-none" />
-                  <input
-                    type="number"
-                    name="days"
-                    defaultValue={30}
-                    min={1}
-                    max={365}
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+              {/* License Mode Switcher */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                    License Validity
+                  </label>
+                  <div className="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setLicenseMode("days")}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        licenseMode === "days"
+                          ? "bg-indigo-600 text-white"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      Duration (Days)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLicenseMode("date")}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        licenseMode === "date"
+                          ? "bg-indigo-600 text-white"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      Custom Date
+                    </button>
+                  </div>
                 </div>
+
+                {licenseMode === "days" ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {[7, 30, 90, 180, 365].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setDays(preset)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                            days === preset
+                              ? "bg-indigo-600/20 border-indigo-500 text-indigo-300"
+                              : "bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          {preset === 365 ? "1 Year" : `${preset} Days`}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="relative">
+                      <Calendar className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-500 pointer-events-none" />
+                      <input
+                        type="number"
+                        name="days"
+                        value={days}
+                        onChange={(e) => setDays(Math.max(1, parseInt(e.target.value || "1", 10)))}
+                        min={1}
+                        max={3650}
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <Calendar className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-500 pointer-events-none" />
+                    <input
+                      type="date"
+                      name="valid_until"
+                      value={customDate}
+                      onChange={(e) => setCustomDate(e.target.value)}
+                      required
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 [color-scheme:dark]"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-800">
