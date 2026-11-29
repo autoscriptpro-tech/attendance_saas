@@ -1,0 +1,5 @@
+generate_report.py
+AWS_Lambda_Cloud_Activity_Project_Report.pdf
+__pycache__/
+supabase-schema.sql
+.env.local

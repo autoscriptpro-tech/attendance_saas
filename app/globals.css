@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  min-height: 100vh;
+}
+
+/* Print Styles for QR Badges */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-card {
+    page-break-inside: avoid;
+    box-shadow: none !important;
+    border: 2px solid #000000 !important;
+    margin: 2rem auto !important;
+    max-width: 350px !important;
+  }
+}
+
+/* Html5Qrcode Custom Overrides */
+#html5-qr-reader {
+  border: none !important;
+  padding: 0 !important;
+  background: #000000 !important;
+  width: 100% !important;
+  height: 100% !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+#html5-qr-reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+/* Hide internal duplicate canvas that causes split-screen duplication */
+#html5-qr-reader canvas {
+  display: none !important;
+}
+
+/* Remove default html5-qrcode green frame and UI artifacts */
+#html5-qr-reader__scan_region {
+  border: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+#html5-qr-reader__scan_region > div {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#html5-qr-reader__scan_region img {
+  display: none !important;
+}
+
+#html5-qr-reader__dashboard {
+  display: none !important;
+}
+
+#html5-qr-reader__status_span {
+  display: none !important;
+}
+
+/* Laser Scanning Line Animation */
+@keyframes laser-sweep {
+  0% {
+    top: 8%;
+    opacity: 0.6;
+  }
+  50% {
+    top: 88%;
+    opacity: 1;
+  }
+  100% {
+    top: 8%;
+    opacity: 0.6;
+  }
+}
+
+.animate-laser {
+  animation: laser-sweep 2.4s ease-in-out infinite;
+}
