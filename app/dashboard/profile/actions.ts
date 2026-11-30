@@ -2,8 +2,8 @@
 
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { attendance_logs, members, tenants } from "@/db/schema";
-import { getSessionUser } from "@/lib/auth";
+import { attendance_logs, members } from "@/db/schema";
+import { getTenantContext } from "@/lib/tenant-auth";
 import { Member, AttendanceLog } from "@/types/database.types";
 
 export type ProfileAnalytics = {
@@ -29,25 +29,14 @@ export async function getMemberProfileSummary(
       };
     }
 
-    const user = await getSessionUser();
-    if (!user) {
+    const ctx = await getTenantContext();
+    if (!ctx) {
       return { success: false, error: "Unauthorized" };
     }
 
+    const { tenant } = ctx;
     const db = getDb();
 
-    // 1. Get current tenant
-    const [tenant] = await db
-      .select({ id: tenants.id })
-      .from(tenants)
-      .where(eq(tenants.admin_user_id, user.id))
-      .limit(1);
-
-    if (!tenant) {
-      return { success: false, error: "Tenant organization not found." };
-    }
-
-    // 2. Query member by reg_no or id
     const isUuid =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         trimmed
@@ -73,7 +62,6 @@ export async function getMemberProfileSummary(
       };
     }
 
-    // 3. Fetch attendance logs for this member
     const rawLogs = await db
       .select()
       .from(attendance_logs)
@@ -94,7 +82,10 @@ export async function getMemberProfileSummary(
       },
     }));
 
-    // 4. Compute metrics
+    // Compute metrics using tenant's custom working_days & holidays
+    const workingDaysSet = new Set(tenant.working_days || [1, 2, 3, 4, 5, 6]);
+    const holidaysSet = new Set(tenant.holidays || []);
+
     const joinDate = new Date(member.created_at);
     const today = new Date();
 
@@ -115,16 +106,19 @@ export async function getMemberProfileSummary(
       Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1
     );
 
-    let sundays = 0;
+    let nonWorkingDays = 0;
     const cursor = new Date(start);
     while (cursor <= end) {
-      if (cursor.getDay() === 0) {
-        sundays++;
+      const isoDate = `${cursor.getFullYear()}-${String(
+        cursor.getMonth() + 1
+      ).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`;
+      if (!workingDaysSet.has(cursor.getDay()) || holidaysSet.has(isoDate)) {
+        nonWorkingDays++;
       }
       cursor.setDate(cursor.getDate() + 1);
     }
 
-    const workingDays = Math.max(1, totalPossibleDays - sundays);
+    const workingDays = Math.max(1, totalPossibleDays - nonWorkingDays);
 
     const presentDaysSet = new Set(
       logs
@@ -143,7 +137,7 @@ export async function getMemberProfileSummary(
         member,
         totalPossibleDays,
         daysPresent,
-        sundaysAndHolidays: sundays,
+        sundaysAndHolidays: nonWorkingDays,
         workingDays,
         totalLeave,
         attendanceRate,

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { members as membersTable, tenants } from "@/db/schema";
-import { getSessionUser } from "@/lib/auth";
+import { members as membersTable } from "@/db/schema";
+import { getTenantContext } from "@/lib/tenant-auth";
 import ProfileLookupClient from "@/components/ProfileLookupClient";
 import { Member } from "@/types/database.types";
 
@@ -13,33 +13,21 @@ export default async function ProfilePage({
 }: {
   searchParams?: { id?: string };
 }) {
-  const user = await getSessionUser();
+  const ctx = await getTenantContext();
 
-  if (!user) {
-    redirect("/login");
-  }
-
-  const db = getDb();
-  const [tenant] = await db
-    .select({
-      id: tenants.id,
-      name: tenants.name,
-      valid_until: tenants.valid_until,
-    })
-    .from(tenants)
-    .where(eq(tenants.admin_user_id, user.id))
-    .limit(1);
-
-  if (!tenant) {
+  if (!ctx) {
     redirect("/login?error=no_tenant_assigned");
   }
+
+  const { tenant } = ctx;
+  const db = getDb();
 
   const members: Member[] = await db
     .select()
     .from(membersTable)
     .where(eq(membersTable.tenant_id, tenant.id))
     .orderBy(asc(membersTable.full_name))
-    .limit(50);
+    .limit(500);
 
   return (
     <ProfileLookupClient

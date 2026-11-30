@@ -26,7 +26,11 @@ export async function middleware(request: NextRequest) {
   // Authenticated user on login page
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = isSuperAdmin ? "/super-admin" : "/dashboard";
+    url.pathname = isSuperAdmin
+      ? "/super-admin"
+      : user.role === "tenant_staff"
+      ? "/dashboard/scanner"
+      : "/dashboard";
     return NextResponse.redirect(url);
   }
 

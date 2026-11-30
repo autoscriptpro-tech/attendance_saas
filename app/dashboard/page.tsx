@@ -1,36 +1,26 @@
 import { redirect } from "next/navigation";
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { attendance_logs, members as membersTable, tenants } from "@/db/schema";
-import { getSessionUser } from "@/lib/auth";
+import { attendance_logs, members as membersTable } from "@/db/schema";
+import { getTenantContext } from "@/lib/tenant-auth";
 import MemberTable from "@/components/MemberTable";
-import { Member } from "@/types/database.types";
 import { Users, UserCheck, CalendarCheck, Camera } from "lucide-react";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const user = await getSessionUser();
+  const ctx = await getTenantContext();
 
-  if (!user) {
-    redirect("/login");
-  }
-
-  const db = getDb();
-  const [tenant] = await db
-    .select({
-      id: tenants.id,
-      name: tenants.name,
-      valid_until: tenants.valid_until,
-    })
-    .from(tenants)
-    .where(eq(tenants.admin_user_id, user.id))
-    .limit(1);
-
-  if (!tenant) {
+  if (!ctx) {
     redirect("/login?error=no_tenant_assigned");
   }
+  if (ctx.isStaff) {
+    redirect("/dashboard/scanner");
+  }
+
+  const { tenant } = ctx;
+  const db = getDb();
 
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);

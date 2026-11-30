@@ -1,9 +1,7 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/db";
-import { tenants } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { isSuperAdminEmail } from "@/lib/auth-config";
+import { getTenantContext } from "@/lib/tenant-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -18,21 +16,15 @@ export default async function HomePage() {
     redirect("/super-admin");
   }
 
-  const db = getDb();
-  const [tenant] = await db
-    .select({ valid_until: tenants.valid_until })
-    .from(tenants)
-    .where(eq(tenants.admin_user_id, user.id))
-    .limit(1);
-
-  if (!tenant) {
+  const ctx = await getTenantContext();
+  if (!ctx) {
     redirect("/login?error=no_tenant_assigned");
   }
 
-  const isExpired = new Date(tenant.valid_until).getTime() < Date.now();
+  const isExpired = new Date(ctx.tenant.valid_until).getTime() < Date.now();
   if (isExpired) {
     redirect("/expired");
   }
 
-  redirect("/dashboard");
+  redirect(ctx.isStaff ? "/dashboard/scanner" : "/dashboard");
 }

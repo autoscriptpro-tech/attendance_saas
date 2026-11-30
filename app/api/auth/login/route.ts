@@ -44,12 +44,15 @@ export async function POST(request: Request) {
     const role =
       user.role === "super_admin" || isSuperAdminEmail(user.email)
         ? "super_admin"
+        : user.role === "tenant_staff"
+        ? "tenant_staff"
         : "tenant_admin";
 
     const token = await signSessionToken({
       id: user.id,
       email: user.email,
       role,
+      tenant_id: user.tenant_id,
     });
 
     const response = NextResponse.json({

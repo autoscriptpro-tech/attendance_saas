@@ -1,11 +1,13 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { getJwtSecret, SESSION_COOKIE_NAME } from "@/lib/auth-config";
+import type { UserRole } from "@/types/database.types";
 
 export interface SessionUser {
   id: string;
   email: string;
-  role: "super_admin" | "tenant_admin";
+  role: UserRole;
+  tenant_id?: string | null;
 }
 
 export async function signSessionToken(user: SessionUser): Promise<string> {
@@ -13,6 +15,7 @@ export async function signSessionToken(user: SessionUser): Promise<string> {
     sub: user.id,
     email: user.email,
     role: user.role,
+    tenant_id: user.tenant_id || null,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -30,7 +33,9 @@ export async function verifySessionToken(
     if (
       typeof payload.sub !== "string" ||
       typeof payload.email !== "string" ||
-      (payload.role !== "super_admin" && payload.role !== "tenant_admin")
+      (payload.role !== "super_admin" &&
+        payload.role !== "tenant_admin" &&
+        payload.role !== "tenant_staff")
     ) {
       return null;
     }
@@ -39,6 +44,8 @@ export async function verifySessionToken(
       id: payload.sub,
       email: payload.email,
       role: payload.role,
+      tenant_id:
+        typeof payload.tenant_id === "string" ? payload.tenant_id : null,
     };
   } catch {
     return null;

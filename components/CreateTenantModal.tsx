@@ -21,6 +21,7 @@ export default function CreateTenantModal() {
   const [success, setSuccess] = useState(false);
   const [licenseMode, setLicenseMode] = useState<"days" | "date">("days");
   const [days, setDays] = useState(30);
+  const [enableCheckout, setEnableCheckout] = useState(false);
   const [customDate, setCustomDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 30);
@@ -40,6 +41,7 @@ export default function CreateTenantModal() {
       formData.delete("days");
       formData.set("valid_until", customDate);
     }
+    formData.set("enable_checkout", String(enableCheckout));
 
     const result = await createTenant(formData);
 
@@ -230,6 +232,23 @@ export default function CreateTenantModal() {
                   </div>
                 )}
               </div>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700 cursor-pointer">
+                <div>
+                  <div className="text-xs font-semibold text-slate-200">
+                    Enable Check-In / Check-Out Mode
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Default is In-Time only. Turn on to track Out-Time on second scan.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={enableCheckout}
+                  onChange={(e) => setEnableCheckout(e.target.checked)}
+                  className="w-4 h-4 accent-indigo-600 rounded"
+                />
+              </label>
 
               <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-800">
                 <button

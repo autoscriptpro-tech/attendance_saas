@@ -1,8 +1,5 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/db";
-import { tenants } from "@/db/schema";
-import { getSessionUser } from "@/lib/auth";
+import { getTenantContext } from "@/lib/tenant-auth";
 import { getDaysRemaining, formatDateOnly } from "@/lib/utils";
 import {
   QrCode,
@@ -20,26 +17,13 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getSessionUser();
+  const ctx = await getTenantContext();
 
-  if (!user) {
-    redirect("/login");
-  }
-
-  const db = getDb();
-  const [tenant] = await db
-    .select({
-      id: tenants.id,
-      name: tenants.name,
-      valid_until: tenants.valid_until,
-    })
-    .from(tenants)
-    .where(eq(tenants.admin_user_id, user.id))
-    .limit(1);
-
-  if (!tenant) {
+  if (!ctx) {
     redirect("/login?error=no_tenant_assigned");
   }
+
+  const { user, tenant, isStaff } = ctx;
 
   const daysRemaining = getDaysRemaining(tenant.valid_until);
   const isExpired = daysRemaining <= 0;
@@ -94,13 +78,15 @@ export default async function DashboardLayout({
             </div>
 
             {/* Middle Nav Links */}
-            <DashboardDesktopNav />
+            <DashboardDesktopNav isStaff={isStaff} />
 
             {/* Right: User / Logout */}
             <div className="flex items-center gap-3">
               <div className="hidden lg:block text-right">
                 <div className="text-xs font-semibold text-slate-800">{user.email}</div>
-                <div className="text-[10px] text-slate-500">Tenant Administrator</div>
+                <div className="text-[10px] text-slate-500">
+                  {isStaff ? "Scanner Staff" : "Tenant Administrator"}
+                </div>
               </div>
 
               <form action="/auth/signout" method="POST">
@@ -117,7 +103,7 @@ export default async function DashboardLayout({
           </div>
 
           {/* Mobile Tab Links */}
-          <DashboardMobileNav />
+          <DashboardMobileNav isStaff={isStaff} />
         </div>
       </header>
 

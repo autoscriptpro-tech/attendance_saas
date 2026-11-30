@@ -46,12 +46,13 @@ export default function LogsClient({ logs }: LogsClientProps) {
   };
 
   const buildCsvString = () => {
-    const headers = ["Scan Time", "Registration No", "Full Name", "Phone", "Status"];
+    const headers = ["Scan Time", "Registration No", "Full Name", "Phone", "Type", "Status"];
     const rows = filteredLogs.map((log) => [
       escapeCsvCell(log.scanned_at),
       escapeCsvCell(log.members?.reg_no || ""),
       escapeCsvCell(log.members?.full_name || ""),
       escapeCsvCell(log.members?.phone || ""),
+      escapeCsvCell((log.scan_type || "in").toUpperCase()),
       escapeCsvCell(log.scan_status),
     ]);
 
@@ -253,20 +254,33 @@ export default function LogsClient({ logs }: LogsClientProps) {
                       </td>
 
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase ${
-                            isSuccess
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : isWarning
-                              ? "bg-amber-50 text-amber-700 border border-amber-200"
-                              : "bg-rose-50 text-rose-700 border border-rose-200"
-                          }`}
-                        >
-                          {isSuccess && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                          {isWarning && <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />}
-                          {!isSuccess && !isWarning && <XCircle className="w-3.5 h-3.5 text-rose-600" />}
-                          <span>{log.scan_status}</span>
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {isSuccess && (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                                log.scan_type === "out"
+                                  ? "bg-blue-50 text-blue-700 border border-blue-200"
+                                  : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                              }`}
+                            >
+                              {log.scan_type === "out" ? "OUT" : "IN"}
+                            </span>
+                          )}
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase ${
+                              isSuccess
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : isWarning
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-rose-50 text-rose-700 border border-rose-200"
+                            }`}
+                          >
+                            {isSuccess && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                            {isWarning && <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />}
+                            {!isSuccess && !isWarning && <XCircle className="w-3.5 h-3.5 text-rose-600" />}
+                            <span>{log.scan_status}</span>
+                          </span>
+                        </div>
                       </td>
                     </tr>
                   );

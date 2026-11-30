@@ -6,6 +6,7 @@ import { formatDate, getDaysRemaining, isDateExpired } from "@/lib/utils";
 import {
   extendTenantValidity,
   setTenantLicenseDate,
+  toggleTenantCheckout,
   revokeTenantLicense,
   deleteTenant,
 } from "@/app/super-admin/actions";
@@ -114,6 +115,23 @@ export default function TenantTable({ tenants }: TenantTableProps) {
       setEditingTenant(null);
     } else {
       showToast("error", result.error || "Failed to update license date.");
+    }
+  };
+
+  const handleToggleCheckout = async (tenant: TenantWithAdminEmail) => {
+    setUpdatingId(tenant.id);
+    const nextValue = !tenant.enable_checkout;
+    const result = await toggleTenantCheckout(tenant.id, nextValue);
+    setUpdatingId(null);
+
+    if (result.success) {
+      setEditingTenant({ ...tenant, enable_checkout: nextValue });
+      showToast(
+        "success",
+        `${nextValue ? "Enabled" : "Disabled"} Check-In / Check-Out for "${tenant.name}".`
+      );
+    } else {
+      showToast("error", result.error || "Failed to update checkout setting.");
     }
   };
 
@@ -276,8 +294,19 @@ export default function TenantTable({ tenants }: TenantTableProps) {
                             <Building className="w-4 h-4" />
                           </div>
                           <div>
-                            <div className="font-semibold text-white">
-                              {tenant.name}
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-white">
+                                {tenant.name}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                  tenant.enable_checkout
+                                    ? "bg-indigo-500/15 text-indigo-300 border-indigo-500/30"
+                                    : "bg-slate-800 text-slate-400 border-slate-700"
+                                }`}
+                              >
+                                {tenant.enable_checkout ? "In / Out" : "In Only"}
+                              </span>
                             </div>
                             <div className="text-xs text-slate-500 font-mono">
                               ID: {tenant.id.slice(0, 8)}...
@@ -435,6 +464,32 @@ export default function TenantTable({ tenants }: TenantTableProps) {
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Check-In / Check-Out Feature Flag */}
+            <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-200">
+                  Check-In / Check-Out Mode
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {editingTenant.enable_checkout
+                    ? "Tracks both In-Time and Out-Time"
+                    : "In-Time only (default)"}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={updatingId === editingTenant.id}
+                onClick={() => handleToggleCheckout(editingTenant)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                  editingTenant.enable_checkout
+                    ? "bg-indigo-600 border-indigo-500 text-white"
+                    : "bg-slate-800 border-slate-700 text-slate-300 hover:text-white"
+                }`}
+              >
+                {editingTenant.enable_checkout ? "Enabled" : "Disabled"}
+              </button>
             </div>
 
             {/* Danger / Pause Controls */}

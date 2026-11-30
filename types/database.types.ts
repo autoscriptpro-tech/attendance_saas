@@ -7,12 +7,17 @@ export type Json =
   | Json[];
 
 export type ScanStatus = "success" | "expired_member" | "inactive";
+export type ScanType = "in" | "out";
+export type UserRole = "super_admin" | "tenant_admin" | "tenant_staff";
 
 export interface Tenant {
   id: string;
   name: string;
   admin_user_id: string | null;
   valid_until: string;
+  enable_checkout: boolean;
+  working_days: number[];
+  holidays: string[];
   created_at: string;
 }
 
@@ -28,6 +33,7 @@ export interface Member {
   phone: string | null;
   is_active: boolean;
   membership_valid_until: string | null;
+  pass_token: string | null;
   created_at: string;
 }
 
@@ -37,6 +43,7 @@ export interface AttendanceLogRow {
   member_id: string;
   scanned_at: string;
   scan_status: ScanStatus;
+  scan_type?: ScanType;
 }
 
 export interface AttendanceLog extends AttendanceLogRow {
@@ -47,75 +54,20 @@ export interface AttendanceLog extends AttendanceLogRow {
   } | null;
 }
 
-export type Database = {
-  public: {
-    Tables: {
-      tenants: {
-        Row: Tenant;
-        Insert: {
-          id?: string;
-          name: string;
-          admin_user_id?: string | null;
-          valid_until?: string;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          name?: string;
-          admin_user_id?: string | null;
-          valid_until?: string;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
-      members: {
-        Row: Member;
-        Insert: {
-          id?: string;
-          tenant_id: string;
-          reg_no: string;
-          full_name: string;
-          phone?: string | null;
-          is_active?: boolean;
-          membership_valid_until?: string | null;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          tenant_id?: string;
-          reg_no?: string;
-          full_name?: string;
-          phone?: string | null;
-          is_active?: boolean;
-          membership_valid_until?: string | null;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
-      attendance_logs: {
-        Row: AttendanceLogRow;
-        Insert: {
-          id?: string;
-          tenant_id: string;
-          member_id: string;
-          scanned_at?: string;
-          scan_status?: ScanStatus;
-        };
-        Update: {
-          id?: string;
-          tenant_id?: string;
-          member_id?: string;
-          scanned_at?: string;
-          scan_status?: ScanStatus;
-        };
-        Relationships: [];
-      };
-    };
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: {
-      scan_status: ScanStatus;
-    };
-    CompositeTypes: Record<string, never>;
-  };
-};
+export interface AuditLog {
+  id: string;
+  tenant_id: string | null;
+  actor_user_id: string | null;
+  actor_email: string;
+  action: string;
+  target: string | null;
+  details: string | null;
+  created_at: string;
+}
+
+export interface StaffUser {
+  id: string;
+  email: string;
+  role: UserRole;
+  created_at: string;
+}

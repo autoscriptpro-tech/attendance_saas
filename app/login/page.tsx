@@ -48,6 +48,8 @@ function LoginForm() {
         const target =
           data.user.role === "super_admin" && redirectPath === "/dashboard"
             ? "/super-admin"
+            : data.user.role === "tenant_staff" && redirectPath === "/dashboard"
+            ? "/dashboard/scanner"
             : redirectPath;
         router.push(target);
         router.refresh();

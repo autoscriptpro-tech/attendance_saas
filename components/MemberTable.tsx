@@ -7,6 +7,8 @@ import { toggleMemberStatus, deleteMember } from "@/app/dashboard/actions";
 import MemberModal from "./MemberModal";
 import QrCodeModal from "./QrCodeModal";
 import MemberProfileModal from "./MemberProfileModal";
+import CsvImportModal from "./CsvImportModal";
+import BulkQrBadgeModal from "./BulkQrBadgeModal";
 import {
   Search,
   UserPlus,
@@ -20,6 +22,8 @@ import {
   AlertCircle,
   Loader2,
   User,
+  FileSpreadsheet,
+  Printer,
 } from "lucide-react";
 
 interface MemberTableProps {
@@ -34,6 +38,8 @@ export default function MemberTable({ members, tenantName }: MemberTableProps) {
   const [selectedMemberForProfile, setSelectedMemberForProfile] = useState<Member | null>(null);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
+  const [isBulkQrOpen, setIsBulkQrOpen] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
   const filteredMembers = members.filter((member) => {
@@ -114,13 +120,32 @@ export default function MemberTable({ members, tenantName }: MemberTableProps) {
           </div>
         </div>
 
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Add Member</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setIsBulkQrOpen(true)}
+            disabled={filteredMembers.length === 0}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 disabled:opacity-40 text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold shadow-xs transition-all cursor-pointer"
+          >
+            <Printer className="w-4 h-4 text-indigo-600" />
+            <span>Bulk Badges</span>
+          </button>
+
+          <button
+            onClick={() => setIsCsvModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-semibold shadow-xs transition-all cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Import CSV</span>
+          </button>
+
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Add Member</span>
+          </button>
+        </div>
       </div>
 
       {/* Member Table Card */}
@@ -316,6 +341,20 @@ export default function MemberTable({ members, tenantName }: MemberTableProps) {
           onClose={() => setSelectedMemberForQr(null)}
         />
       )}
+
+      {/* CSV Bulk Import Modal */}
+      <CsvImportModal
+        isOpen={isCsvModalOpen}
+        onClose={() => setIsCsvModalOpen(false)}
+      />
+
+      {/* Bulk QR Badge Print Modal */}
+      <BulkQrBadgeModal
+        isOpen={isBulkQrOpen}
+        onClose={() => setIsBulkQrOpen(false)}
+        members={filteredMembers}
+        tenantName={tenantName}
+      />
     </div>
   );
 }

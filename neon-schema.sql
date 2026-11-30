@@ -7,9 +7,14 @@ create table if not exists public.users (
     id uuid primary key default gen_random_uuid(),
     email text not null unique,
     password_hash text not null,
-    role text not null default 'tenant_admin' check (role in ('super_admin', 'tenant_admin')),
+    role text not null default 'tenant_admin',
+    tenant_id uuid,
     created_at timestamptz not null default now()
 );
+
+alter table public.users add column if not exists tenant_id uuid;
+alter table public.users drop constraint if exists users_role_check;
+alter table public.users add constraint users_role_check check (role in ('super_admin', 'tenant_admin', 'tenant_staff'));
 
 -- 2. Tenants table
 create table if not exists public.tenants (
@@ -17,8 +22,15 @@ create table if not exists public.tenants (
     name text not null,
     admin_user_id uuid references public.users(id) on delete set null,
     valid_until timestamptz not null default (now() + interval '30 days'),
+    enable_checkout boolean not null default false,
+    working_days integer[] not null default '{1,2,3,4,5,6}'::integer[],
+    holidays text[] not null default '{}'::text[],
     created_at timestamptz not null default now()
 );
+
+alter table public.tenants add column if not exists enable_checkout boolean not null default false;
+alter table public.tenants add column if not exists working_days integer[] not null default '{1,2,3,4,5,6}'::integer[];
+alter table public.tenants add column if not exists holidays text[] not null default '{}'::text[];
 
 -- 3. Members table
 create table if not exists public.members (
@@ -29,9 +41,14 @@ create table if not exists public.members (
     phone text,
     is_active boolean not null default true,
     membership_valid_until timestamptz,
+    pass_token text unique default gen_random_uuid()::text,
     created_at timestamptz not null default now(),
     unique(tenant_id, reg_no)
 );
+
+alter table public.members add column if not exists pass_token text;
+update public.members set pass_token = gen_random_uuid()::text where pass_token is null;
+create unique index if not exists idx_members_pass_token on public.members(pass_token);
 
 -- 4. Attendance Logs table
 create table if not exists public.attendance_logs (
@@ -39,11 +56,28 @@ create table if not exists public.attendance_logs (
     tenant_id uuid not null references public.tenants(id) on delete cascade,
     member_id uuid not null references public.members(id) on delete cascade,
     scanned_at timestamptz not null default now(),
-    scan_status text not null default 'success' check (scan_status in ('success', 'expired_member', 'inactive'))
+    scan_status text not null default 'success' check (scan_status in ('success', 'expired_member', 'inactive')),
+    scan_type text not null default 'in' check (scan_type in ('in', 'out'))
 );
 
--- 5. Indexes
+alter table public.attendance_logs add column if not exists scan_type text not null default 'in';
+
+-- 5. Audit Logs table
+create table if not exists public.audit_logs (
+    id uuid primary key default gen_random_uuid(),
+    tenant_id uuid references public.tenants(id) on delete cascade,
+    actor_user_id uuid,
+    actor_email text not null,
+    action text not null,
+    target text,
+    details text,
+    created_at timestamptz not null default now()
+);
+
+-- 6. Indexes
 create index if not exists idx_users_email on public.users(email);
+create index if not exists idx_users_tenant on public.users(tenant_id);
 create index if not exists idx_tenants_admin on public.tenants(admin_user_id);
 create index if not exists idx_members_tenant_reg on public.members(tenant_id, reg_no);
 create index if not exists idx_attendance_logs_tenant_date on public.attendance_logs(tenant_id, scanned_at desc);
+create index if not exists idx_audit_logs_tenant_created on public.audit_logs(tenant_id, created_at desc);

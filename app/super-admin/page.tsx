@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { desc } from "drizzle-orm";
 import { getDb } from "@/db";
-import { tenants as tenantsTable, users as usersTable } from "@/db/schema";
+import { audit_logs, tenants as tenantsTable, users as usersTable } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { isSuperAdminEmail } from "@/lib/auth-config";
 import { TenantWithAdminEmail } from "@/types/database.types";
-import { isDateExpired } from "@/lib/utils";
+import { formatDate, isDateExpired } from "@/lib/utils";
 import CreateTenantModal from "@/components/CreateTenantModal";
 import TenantTable from "@/components/TenantTable";
 import { Shield, Building2, CheckCircle2, AlertTriangle, LogOut } from "lucide-react";
@@ -20,9 +20,10 @@ export default async function SuperAdminPage() {
   }
 
   const db = getDb();
-  const [tenantsData, usersData] = await Promise.all([
+  const [tenantsData, usersData, recentAudits] = await Promise.all([
     db.select().from(tenantsTable).orderBy(desc(tenantsTable.created_at)),
     db.select({ id: usersTable.id, email: usersTable.email }).from(usersTable),
+    db.select().from(audit_logs).orderBy(desc(audit_logs.created_at)).limit(25),
   ]);
 
   const userMap = new Map<string, string>();
@@ -141,6 +142,62 @@ export default async function SuperAdminPage() {
 
           {/* Table */}
           <TenantTable tenants={tenants} />
+        </div>
+
+        {/* Platform Audit Trail */}
+        <div className="space-y-3">
+          <div>
+            <h2 className="text-lg font-bold text-white">Platform Audit Trail</h2>
+            <p className="text-xs text-slate-400">
+              Recent license changes, tenant provisioning, and scheduled backup events.
+            </p>
+          </div>
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-300">
+                <thead className="bg-slate-950/60 border-b border-slate-800 text-[11px] uppercase font-semibold text-slate-400">
+                  <tr>
+                    <th className="px-5 py-3">Timestamp</th>
+                    <th className="px-5 py-3">Actor</th>
+                    <th className="px-5 py-3">Action</th>
+                    <th className="px-5 py-3">Target</th>
+                    <th className="px-5 py-3">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {recentAudits.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-5 py-6 text-center text-slate-500">
+                        No audit events recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    recentAudits.map((log) => (
+                      <tr key={log.id} className="hover:bg-slate-800/30">
+                        <td className="px-5 py-3 whitespace-nowrap text-slate-400">
+                          {formatDate(log.created_at)}
+                        </td>
+                        <td className="px-5 py-3 whitespace-nowrap font-medium text-slate-200">
+                          {log.actor_email}
+                        </td>
+                        <td className="px-5 py-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 font-mono text-[11px] text-indigo-300">
+                            {log.action}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 whitespace-nowrap text-white font-medium">
+                          {log.target || "—"}
+                        </td>
+                        <td className="px-5 py-3 text-slate-400 max-w-md truncate">
+                          {log.details || "—"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </main>
     </div>

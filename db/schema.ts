@@ -3,6 +3,7 @@ import {
   uuid,
   text,
   boolean,
+  integer,
   timestamp,
   uniqueIndex,
   index,
@@ -13,7 +14,11 @@ export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: text("email").notNull().unique(),
   password_hash: text("password_hash").notNull(),
-  role: text("role").$type<"super_admin" | "tenant_admin">().notNull().default("tenant_admin"),
+  role: text("role")
+    .$type<"super_admin" | "tenant_admin" | "tenant_staff">()
+    .notNull()
+    .default("tenant_admin"),
+  tenant_id: uuid("tenant_id"),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
     .notNull(),
@@ -29,6 +34,15 @@ export const tenants = pgTable(
     }),
     valid_until: timestamp("valid_until", { withTimezone: true, mode: "string" })
       .default(sql`now() + interval '30 days'`)
+      .notNull(),
+    enable_checkout: boolean("enable_checkout").default(false).notNull(),
+    working_days: integer("working_days")
+      .array()
+      .default(sql`'{1,2,3,4,5,6}'::integer[]`)
+      .notNull(),
+    holidays: text("holidays")
+      .array()
+      .default(sql`'{}'::text[]`)
       .notNull(),
     created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
@@ -54,6 +68,7 @@ export const members = pgTable(
       withTimezone: true,
       mode: "string",
     }),
+    pass_token: text("pass_token").unique(),
     created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),
@@ -83,11 +98,39 @@ export const attendance_logs = pgTable(
       .$type<"success" | "expired_member" | "inactive">()
       .default("success")
       .notNull(),
+    scan_type: text("scan_type")
+      .$type<"in" | "out">()
+      .default("in")
+      .notNull(),
   },
   (table) => ({
     tenantDateIdx: index("idx_attendance_logs_tenant_date").on(
       table.tenant_id,
       table.scanned_at
+    ),
+  })
+);
+
+export const audit_logs = pgTable(
+  "audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenant_id: uuid("tenant_id").references(() => tenants.id, {
+      onDelete: "cascade",
+    }),
+    actor_user_id: uuid("actor_user_id"),
+    actor_email: text("actor_email").notNull(),
+    action: text("action").notNull(),
+    target: text("target"),
+    details: text("details"),
+    created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => ({
+    tenantCreatedIdx: index("idx_audit_logs_tenant_created").on(
+      table.tenant_id,
+      table.created_at
     ),
   })
 );

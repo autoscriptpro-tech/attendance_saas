@@ -23,9 +23,14 @@ import {
 interface ScannerClientProps {
   initialLogs: AttendanceLog[];
   tenantName: string;
+  enableCheckout?: boolean;
 }
 
-export default function ScannerClient({ initialLogs, tenantName }: ScannerClientProps) {
+export default function ScannerClient({
+  initialLogs,
+  tenantName,
+  enableCheckout = false,
+}: ScannerClientProps) {
   const [logs, setLogs] = useState<AttendanceLog[]>(initialLogs);
   const [currentResult, setCurrentResult] = useState<AttendanceResult | null>(null);
   const [processing, setProcessing] = useState(false);
@@ -50,6 +55,7 @@ export default function ScannerClient({ initialLogs, tenantName }: ScannerClient
             result.status === "not_found" || result.status === "error"
               ? "inactive"
               : result.status,
+          scan_type: result.scanType || "in",
           members: {
             full_name: result.member.full_name,
             reg_no: result.member.reg_no,
@@ -78,7 +84,14 @@ export default function ScannerClient({ initialLogs, tenantName }: ScannerClient
       {/* Top Mobile Bar */}
       <div className="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-xs">
         <div>
-          <h2 className="text-base font-bold text-slate-900 leading-tight">Attendance Station</h2>
+          <h2 className="text-base font-bold text-slate-900 leading-tight">
+            Attendance Station
+            {enableCheckout && (
+              <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                In / Out
+              </span>
+            )}
+          </h2>
           <p className="text-xs text-slate-500 font-medium">{tenantName}</p>
         </div>
 

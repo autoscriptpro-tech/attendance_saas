@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/db";
-import { tenants } from "@/db/schema";
+import { getTenantContext } from "@/lib/tenant-auth";
 import { getSessionUser } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import { AlertTriangle, Clock, Mail, LogOut, ArrowRight } from "lucide-react";
@@ -16,12 +14,8 @@ export default async function ExpiredPage() {
     redirect("/login");
   }
 
-  const db = getDb();
-  const [tenant] = await db
-    .select({ name: tenants.name, valid_until: tenants.valid_until })
-    .from(tenants)
-    .where(eq(tenants.admin_user_id, user.id))
-    .limit(1);
+  const ctx = await getTenantContext();
+  const tenant = ctx?.tenant;
 
   // If user is actually not expired (e.g. admin just extended), redirect to dashboard!
   if (tenant?.valid_until && new Date(tenant.valid_until).getTime() >= Date.now()) {

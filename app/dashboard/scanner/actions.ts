@@ -1,16 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { attendance_logs, members, tenants } from "@/db/schema";
-import { getSessionUser } from "@/lib/auth";
-import { ScanStatus, Member } from "@/types/database.types";
+import { attendance_logs, members } from "@/db/schema";
+import { getTenantContext } from "@/lib/tenant-auth";
+import { ScanStatus, ScanType, Member } from "@/types/database.types";
 import { isDateExpired, formatDateOnly } from "@/lib/utils";
 
 export type AttendanceResult = {
   success: boolean;
   status: ScanStatus | "not_found" | "error";
+  scanType?: ScanType;
   message: string;
   member?: Member | null;
   scannedAt?: string;
@@ -30,31 +31,17 @@ export async function recordAttendance(
   }
 
   try {
-    const user = await getSessionUser();
-    if (!user) {
-      return {
-        success: false,
-        status: "error",
-        message: "User is not authenticated.",
-      };
-    }
-
-    const db = getDb();
-
-    // 1. Get current user's tenant
-    const [tenant] = await db
-      .select({ id: tenants.id, valid_until: tenants.valid_until })
-      .from(tenants)
-      .where(eq(tenants.admin_user_id, user.id))
-      .limit(1);
-
-    if (!tenant) {
+    const ctx = await getTenantContext();
+    if (!ctx) {
       return {
         success: false,
         status: "error",
         message: "No tenant organization assigned.",
       };
     }
+
+    const { tenant } = ctx;
+    const db = getDb();
 
     if (new Date(tenant.valid_until).getTime() < Date.now()) {
       return {
@@ -64,7 +51,6 @@ export async function recordAttendance(
       };
     }
 
-    // 2. Query member with exact case-insensitive reg_no match
     const [member] = await db
       .select()
       .from(members)
@@ -76,7 +62,6 @@ export async function recordAttendance(
       )
       .limit(1);
 
-    // Case 1: Member NOT FOUND
     if (!member) {
       return {
         success: false,
@@ -87,12 +72,12 @@ export async function recordAttendance(
 
     const nowIso = new Date().toISOString();
 
-    // Case 2: Member is INACTIVE
     if (!member.is_active) {
       await db.insert(attendance_logs).values({
         tenant_id: tenant.id,
         member_id: member.id,
         scan_status: "inactive",
+        scan_type: "in",
       });
 
       revalidatePath("/dashboard/scanner");
@@ -107,7 +92,6 @@ export async function recordAttendance(
       };
     }
 
-    // Case 3: Membership EXPIRED
     if (
       member.membership_valid_until &&
       isDateExpired(member.membership_valid_until)
@@ -116,6 +100,7 @@ export async function recordAttendance(
         tenant_id: tenant.id,
         member_id: member.id,
         scan_status: "expired_member",
+        scan_type: "in",
       });
 
       revalidatePath("/dashboard/scanner");
@@ -132,22 +117,52 @@ export async function recordAttendance(
       };
     }
 
-    // Case 4: SUCCESS
+    // Determine Check-In vs Check-Out if tenant has enable_checkout turned on
+    let scanType: ScanType = "in";
+    if (tenant.enable_checkout) {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      const [lastScanToday] = await db
+        .select({ scan_type: attendance_logs.scan_type })
+        .from(attendance_logs)
+        .where(
+          and(
+            eq(attendance_logs.tenant_id, tenant.id),
+            eq(attendance_logs.member_id, member.id),
+            eq(attendance_logs.scan_status, "success"),
+            gte(attendance_logs.scanned_at, todayStart.toISOString())
+          )
+        )
+        .orderBy(desc(attendance_logs.scanned_at))
+        .limit(1);
+
+      scanType = lastScanToday?.scan_type === "in" ? "out" : "in";
+    }
+
     await db.insert(attendance_logs).values({
       tenant_id: tenant.id,
       member_id: member.id,
       scan_status: "success",
+      scan_type: scanType,
     });
 
     revalidatePath("/dashboard/scanner");
     revalidatePath("/dashboard/logs");
 
+    const actionLabel = tenant.enable_checkout
+      ? scanType === "out"
+        ? "Checked OUT"
+        : "Checked IN"
+      : "Attendance marked";
+
     return {
       success: true,
       status: "success",
+      scanType,
       member,
       scannedAt: nowIso,
-      message: `Attendance marked successfully for ${member.full_name} (${member.reg_no})!`,
+      message: `${actionLabel} successfully for ${member.full_name} (${member.reg_no})!`,
     };
   } catch (error: unknown) {
     const message =

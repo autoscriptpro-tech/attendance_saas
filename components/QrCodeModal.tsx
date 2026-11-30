@@ -17,6 +17,7 @@ import {
   Calendar,
   Sparkles,
   Phone,
+  Link2,
 } from "lucide-react";
 
 interface QrCodeModalProps {
@@ -27,6 +28,15 @@ interface QrCodeModalProps {
 
 export default function QrCodeModal({ member, tenantName, onClose }: QrCodeModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyPassLink = async () => {
+    if (!member.pass_token) return;
+    const url = `${window.location.origin}/pass/${member.pass_token}`;
+    await navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
   const [copied, setCopied] = useState(false);
 
   const handlePrint = () => {
@@ -214,7 +224,17 @@ export default function QrCodeModal({ member, tenantName, onClose }: QrCodeModal
         </div>
 
         {/* Modal Action Footer - Hidden when printing */}
-        <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3 no-print">
+        <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 no-print">
+          {member.pass_token && (
+            <button
+              onClick={handleCopyPassLink}
+              className="flex-1 py-2.5 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>{copiedLink ? "Copied!" : "Pass Link"}</span>
+            </button>
+          )}
+
           <button
             onClick={handleDownloadSVG}
             className="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"

@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { tenants, users } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { isSuperAdminEmail } from "@/lib/auth-config";
+import { recordAuditLog } from "@/lib/audit";
 
 async function verifySuperAdmin() {
   const user = await getSessionUser();
@@ -20,7 +21,6 @@ function parseLicenseEndDate(rawDate: string): Date | null {
   const trimmed = rawDate?.trim();
   if (!trimmed) return null;
 
-  // If YYYY-MM-DD, set to end of that day (23:59:59)
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const parsed = new Date(`${trimmed}T23:59:59.000Z`);
     return Number.isNaN(parsed.getTime()) ? null : parsed;
@@ -32,13 +32,14 @@ function parseLicenseEndDate(rawDate: string): Date | null {
 
 export async function createTenant(formData: FormData) {
   try {
-    await verifySuperAdmin();
+    const admin = await verifySuperAdmin();
 
     const name = (formData.get("name") as string)?.trim();
     const email = (formData.get("email") as string)?.trim().toLowerCase();
     const password = (formData.get("password") as string)?.trim();
     const customDateStr = (formData.get("valid_until") as string)?.trim();
     const daysStr = (formData.get("days") as string)?.trim();
+    const enableCheckout = formData.get("enable_checkout") === "true";
 
     if (!name || !email || !password) {
       return {
@@ -100,12 +101,18 @@ export async function createTenant(formData: FormData) {
       return { success: false, error: "Failed to create admin user." };
     }
 
+    let createdTenantId: string | null = null;
     try {
-      await db.insert(tenants).values({
-        name,
-        admin_user_id: createdUser.id,
-        valid_until: validUntilDate.toISOString(),
-      });
+      const [inserted] = await db
+        .insert(tenants)
+        .values({
+          name,
+          admin_user_id: createdUser.id,
+          valid_until: validUntilDate.toISOString(),
+          enable_checkout: enableCheckout,
+        })
+        .returning({ id: tenants.id });
+      createdTenantId = inserted?.id || null;
     } catch (tenantError: unknown) {
       await db.delete(users).where(eq(users.id, createdUser.id));
       const msg =
@@ -115,6 +122,15 @@ export async function createTenant(formData: FormData) {
         error: `Failed to insert tenant record: ${msg}`,
       };
     }
+
+    await recordAuditLog({
+      tenantId: createdTenantId,
+      actorUserId: admin.id,
+      actorEmail: admin.email,
+      action: "tenant.create",
+      target: name,
+      details: `admin=${email}, valid_until=${validUntilDate.toISOString()}, checkout=${enableCheckout}`,
+    });
 
     revalidatePath("/super-admin");
     return { success: true };
@@ -129,11 +145,11 @@ export async function extendTenantValidity(
   additionalDays: number = 30
 ) {
   try {
-    await verifySuperAdmin();
+    const admin = await verifySuperAdmin();
 
     const db = getDb();
     const [tenant] = await db
-      .select({ valid_until: tenants.valid_until })
+      .select({ name: tenants.name, valid_until: tenants.valid_until })
       .from(tenants)
       .where(eq(tenants.id, tenantId))
       .limit(1);
@@ -154,6 +170,15 @@ export async function extendTenantValidity(
       .set({ valid_until: newValidUntil.toISOString() })
       .where(eq(tenants.id, tenantId));
 
+    await recordAuditLog({
+      tenantId,
+      actorUserId: admin.id,
+      actorEmail: admin.email,
+      action: "tenant.license_extend",
+      target: tenant.name,
+      details: `+${additionalDays} days -> ${newValidUntil.toISOString()}`,
+    });
+
     revalidatePath("/super-admin");
     return { success: true, newValidUntil: newValidUntil.toISOString() };
   } catch (error: unknown) {
@@ -167,7 +192,7 @@ export async function setTenantLicenseDate(
   validUntilDateStr: string
 ) {
   try {
-    await verifySuperAdmin();
+    const admin = await verifySuperAdmin();
 
     const parsed = parseLicenseEndDate(validUntilDateStr);
     if (!parsed) {
@@ -176,7 +201,7 @@ export async function setTenantLicenseDate(
 
     const db = getDb();
     const [tenant] = await db
-      .select({ id: tenants.id })
+      .select({ id: tenants.id, name: tenants.name })
       .from(tenants)
       .where(eq(tenants.id, tenantId))
       .limit(1);
@@ -191,6 +216,15 @@ export async function setTenantLicenseDate(
       .set({ valid_until: iso })
       .where(eq(tenants.id, tenantId));
 
+    await recordAuditLog({
+      tenantId,
+      actorUserId: admin.id,
+      actorEmail: admin.email,
+      action: "tenant.license_set_date",
+      target: tenant.name,
+      details: `valid_until=${iso}`,
+    });
+
     revalidatePath("/super-admin");
     return { success: true, newValidUntil: iso };
   } catch (error: unknown) {
@@ -199,17 +233,73 @@ export async function setTenantLicenseDate(
   }
 }
 
+export async function toggleTenantCheckout(
+  tenantId: string,
+  enableCheckout: boolean
+) {
+  try {
+    const admin = await verifySuperAdmin();
+    const db = getDb();
+
+    const [tenant] = await db
+      .select({ id: tenants.id, name: tenants.name })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+
+    if (!tenant) {
+      return { success: false, error: "Tenant not found." };
+    }
+
+    await db
+      .update(tenants)
+      .set({ enable_checkout: enableCheckout })
+      .where(eq(tenants.id, tenantId));
+
+    await recordAuditLog({
+      tenantId,
+      actorUserId: admin.id,
+      actorEmail: admin.email,
+      action: "tenant.checkout_toggle",
+      target: tenant.name,
+      details: `enable_checkout=${enableCheckout}`,
+    });
+
+    revalidatePath("/super-admin");
+    revalidatePath("/dashboard/scanner");
+    return { success: true };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error occurred";
+    return { success: false, error: message };
+  }
+}
+
 export async function revokeTenantLicense(tenantId: string) {
   try {
-    await verifySuperAdmin();
+    const admin = await verifySuperAdmin();
 
     const db = getDb();
+    const [tenant] = await db
+      .select({ name: tenants.name })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+
     const expiredIso = new Date(Date.now() - 60_000).toISOString();
 
     await db
       .update(tenants)
       .set({ valid_until: expiredIso })
       .where(eq(tenants.id, tenantId));
+
+    await recordAuditLog({
+      tenantId,
+      actorUserId: admin.id,
+      actorEmail: admin.email,
+      action: "tenant.license_revoke",
+      target: tenant?.name || tenantId,
+      details: "Expired immediately",
+    });
 
     revalidatePath("/super-admin");
     return { success: true, newValidUntil: expiredIso };
@@ -221,11 +311,15 @@ export async function revokeTenantLicense(tenantId: string) {
 
 export async function deleteTenant(tenantId: string) {
   try {
-    await verifySuperAdmin();
+    const admin = await verifySuperAdmin();
 
     const db = getDb();
     const [tenant] = await db
-      .select({ id: tenants.id, admin_user_id: tenants.admin_user_id })
+      .select({
+        id: tenants.id,
+        name: tenants.name,
+        admin_user_id: tenants.admin_user_id,
+      })
       .from(tenants)
       .where(eq(tenants.id, tenantId))
       .limit(1);
@@ -239,6 +333,15 @@ export async function deleteTenant(tenantId: string) {
     if (tenant.admin_user_id) {
       await db.delete(users).where(eq(users.id, tenant.admin_user_id));
     }
+
+    await recordAuditLog({
+      tenantId: null,
+      actorUserId: admin.id,
+      actorEmail: admin.email,
+      action: "tenant.delete",
+      target: tenant.name,
+      details: `deleted tenant_id=${tenantId}`,
+    });
 
     revalidatePath("/super-admin");
     return { success: true };
