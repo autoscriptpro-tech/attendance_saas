@@ -1,7 +1,20 @@
 import nodemailer from "nodemailer";
 
-export function isMailerConfigured(): boolean {
-  return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+export interface SmtpOverride {
+  user?: string | null;
+  pass?: string | null;
+}
+
+export function resolveSmtpCredentials(override?: SmtpOverride | null) {
+  const user = override?.user?.trim() || process.env.GMAIL_USER?.trim() || "";
+  const pass =
+    override?.pass?.trim() || process.env.GMAIL_APP_PASSWORD?.trim() || "";
+  return { user, pass };
+}
+
+export function isMailerConfigured(override?: SmtpOverride | null): boolean {
+  const { user, pass } = resolveSmtpCredentials(override);
+  return Boolean(user && pass);
 }
 
 export async function sendEmail({
@@ -9,18 +22,19 @@ export async function sendEmail({
   subject,
   text,
   html,
+  smtp,
 }: {
   to: string;
   subject: string;
   text: string;
   html?: string;
+  smtp?: SmtpOverride | null;
 }) {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
+  const { user, pass } = resolveSmtpCredentials(smtp);
 
   if (!user || !pass) {
     throw new Error(
-      "Gmail SMTP is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD."
+      "Email is not configured. Click 'Configure Email' in Settings or set GMAIL_USER & GMAIL_APP_PASSWORD."
     );
   }
 

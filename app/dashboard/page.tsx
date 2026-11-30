@@ -138,7 +138,10 @@ export default async function DashboardPage() {
       <ExpiryAlertsCard
         members={members}
         tenantName={tenant.name}
-        mailerConfigured={isMailerConfigured()}
+        mailerConfigured={isMailerConfigured({
+          user: tenant.smtp_email,
+          pass: tenant.smtp_app_password,
+        })}
       />
 
       {/* Members Table */}

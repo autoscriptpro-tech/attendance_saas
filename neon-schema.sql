@@ -32,6 +32,8 @@ create table if not exists public.tenants (
 alter table public.tenants add column if not exists enable_checkout boolean not null default false;
 alter table public.tenants add column if not exists working_days integer[] not null default '{1,2,3,4,5,6}'::integer[];
 alter table public.tenants add column if not exists holidays text[] not null default '{}'::text[];
+alter table public.tenants add column if not exists smtp_email text;
+alter table public.tenants add column if not exists smtp_app_password text;
 
 -- 3. Members table
 create table if not exists public.members (

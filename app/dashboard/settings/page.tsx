@@ -61,7 +61,10 @@ export default async function SettingsPage() {
       tenant={tenant}
       staffUsers={staffUsers}
       auditLogs={recentAudits}
-      mailerConfigured={isMailerConfigured()}
+      mailerConfigured={isMailerConfigured({
+        user: tenant.smtp_email,
+        pass: tenant.smtp_app_password,
+      })}
     />
   );
 }

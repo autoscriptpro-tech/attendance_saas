@@ -250,11 +250,12 @@ export async function runManualCloudBackup() {
 export async function sendTestAlertEmail() {
   try {
     const { tenant, user } = await requireTenantAdmin();
+    const smtp = { user: tenant.smtp_email, pass: tenant.smtp_app_password };
 
-    if (!isMailerConfigured()) {
+    if (!isMailerConfigured(smtp)) {
       return {
         success: false,
-        error: "Gmail SMTP is not configured. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel env vars.",
+        error: "Email is not configured. Click 'Configure Email' to add your Gmail & App Password.",
       };
     }
 
@@ -262,6 +263,7 @@ export async function sendTestAlertEmail() {
       to: user.email,
       subject: `[${tenant.name}] Test Email Alert — AttendanceTracker`,
       text: `Hello,\n\nYour automated Gmail SMTP alerts for ${tenant.name} are working properly.\n\n— AttendanceTracker`,
+      smtp,
     });
 
     await recordAuditLog({
@@ -278,6 +280,80 @@ export async function sendTestAlertEmail() {
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to send test email.",
+    };
+  }
+}
+
+export async function saveTenantSmtpConfig(
+  smtpEmail: string,
+  smtpAppPassword: string
+) {
+  try {
+    const { tenant, user, db } = await requireTenantAdmin();
+    const cleanEmail = smtpEmail?.trim();
+    const cleanPass = smtpAppPassword?.replace(/\s+/g, "").trim();
+
+    if (!cleanEmail || !cleanPass) {
+      return {
+        success: false,
+        error: "Both Gmail Address and 16-character App Password are required.",
+      };
+    }
+
+    await db
+      .update(tenants)
+      .set({
+        smtp_email: cleanEmail,
+        smtp_app_password: cleanPass,
+      })
+      .where(eq(tenants.id, tenant.id));
+
+    await recordAuditLog({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      action: "alerts.smtp_configured",
+      target: cleanEmail,
+    });
+
+    revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save email config.",
+    };
+  }
+}
+
+export async function clearTenantSmtpConfig() {
+  try {
+    const { tenant, user, db } = await requireTenantAdmin();
+
+    await db
+      .update(tenants)
+      .set({
+        smtp_email: null,
+        smtp_app_password: null,
+      })
+      .where(eq(tenants.id, tenant.id));
+
+    await recordAuditLog({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      action: "alerts.smtp_removed",
+      target: tenant.name,
+    });
+
+    revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to remove email config.",
     };
   }
 }

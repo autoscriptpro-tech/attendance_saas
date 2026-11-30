@@ -284,11 +284,12 @@ export async function bulkImportMembers(rows: CsvImportRow[]) {
 export async function sendExpiryDigestEmail() {
   try {
     const { tenant, user, db } = await getAdminTenant();
+    const smtp = { user: tenant.smtp_email, pass: tenant.smtp_app_password };
 
-    if (!isMailerConfigured()) {
+    if (!isMailerConfigured(smtp)) {
       return {
         success: false,
-        error: "Gmail SMTP is not configured (GMAIL_USER / GMAIL_APP_PASSWORD).",
+        error: "Email is not configured. Go to Settings → Configure Email.",
       };
     }
 
@@ -319,6 +320,7 @@ export async function sendExpiryDigestEmail() {
       to: user.email,
       subject: `[${tenant.name}] ${expiring.length} Member(s) Expiring / Expired`,
       text: `Hello,\n\nHere are the active members in ${tenant.name} whose memberships are expired or expiring within 7 days:\n\n${lines.join("\n")}\n\n— AttendanceTracker`,
+      smtp,
     });
 
     await recordAuditLog({

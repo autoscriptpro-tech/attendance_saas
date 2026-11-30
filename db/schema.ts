@@ -45,6 +45,8 @@ export const tenants = pgTable(
       .array()
       .default(sql`'{}'::text[]`)
       .notNull(),
+    smtp_email: text("smtp_email"),
+    smtp_app_password: text("smtp_app_password"),
     created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),

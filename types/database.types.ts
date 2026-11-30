@@ -18,6 +18,8 @@ export interface Tenant {
   enable_checkout: boolean;
   working_days: number[];
   holidays: string[];
+  smtp_email?: string | null;
+  smtp_app_password?: string | null;
   created_at: string;
 }
 

@@ -28,7 +28,6 @@ export async function GET(request: Request) {
     const dateTag = new Date().toISOString().split("T")[0];
     const backedUp: string[] = [];
     const alertsSent: string[] = [];
-    const mailerReady = isMailerConfigured();
 
     for (const tenant of activeTenants) {
       const [tenantMembers, tenantLogs] = await Promise.all([
@@ -60,8 +59,9 @@ export async function GET(request: Request) {
       });
       backedUp.push(tenant.id);
 
-      // Automated Expiry Alert Email (if Gmail SMTP is configured)
-      if (mailerReady && tenant.admin_user_id) {
+      // Automated Expiry Alert Email (if tenant or global Gmail SMTP is configured)
+      const smtp = { user: tenant.smtp_email, pass: tenant.smtp_app_password };
+      if (isMailerConfigured(smtp) && tenant.admin_user_id) {
         const expiringMembers = tenantMembers.filter((m) => {
           if (!m.is_active || !m.membership_valid_until) return false;
           const d = getDaysRemaining(m.membership_valid_until);
@@ -97,6 +97,7 @@ export async function GET(request: Request) {
               to: adminUser.email,
               subject: `[${tenant.name}] Daily Expiry Alert`,
               text: `Hello,\n\n${parts.join("\n\n")}\n\n— AttendanceTracker`,
+              smtp,
             });
 
             await recordAuditLog({
