@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { QrCode, Lock, Mail, ArrowRight, Loader2, AlertCircle, ShieldCheck } from "lucide-react";
 
@@ -162,9 +163,20 @@ function LoginForm() {
       </div>
 
       {/* Footer info */}
-      <p className="mt-8 text-center text-xs text-slate-500">
-        Protected single-domain SaaS portal &bull; attendancetracker.autoscriptpro.in
-      </p>
+      <div className="mt-8 text-center text-xs text-slate-500 space-y-2">
+        <p>
+          Protected single-domain SaaS portal &bull; attendancetracker.autoscriptpro.in
+        </p>
+        <div className="flex items-center justify-center gap-4 text-slate-400">
+          <Link href="/" className="hover:text-white underline">
+            Back to Home
+          </Link>
+          <span>&bull;</span>
+          <Link href="/docs" className="hover:text-white underline">
+            Documentation
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
