@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Member } from "@/types/database.types";
 import { createMember, updateMember } from "@/app/dashboard/actions";
-import { X, UserPlus, Edit3, Loader2, AlertCircle } from "lucide-react";
+import { X, UserPlus, Edit3, Loader2, AlertCircle, Camera } from "lucide-react";
 
 interface MemberModalProps {
   member?: Member | null; // null if adding new
@@ -14,9 +14,36 @@ interface MemberModalProps {
 export default function MemberModal({ member, isOpen, onClose }: MemberModalProps) {
   const isEditing = !!member;
   const [loading, setLoading] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(member?.photo_url || "");
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploadingPhoto(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/storage/photo", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error || "Photo upload failed");
+      } else {
+        setPhotoUrl(data.photoUrl);
+      }
+    } catch {
+      setError("Network error uploading photo.");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const defaultDate = member?.membership_valid_until
     ? new Date(member.membership_valid_until).toISOString().split("T")[0]
@@ -76,6 +103,44 @@ export default function MemberModal({ member, isOpen, onClose }: MemberModalProp
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <input type="hidden" name="photo_url" value={photoUrl} />
+
+          {/* Profile Photo Upload */}
+          <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="w-14 h-14 rounded-full bg-indigo-100 border border-indigo-200 overflow-hidden flex items-center justify-center text-indigo-600 font-bold text-sm flex-shrink-0">
+              {photoUrl ? (
+                <img src={photoUrl} alt="Member" className="w-full h-full object-cover" />
+              ) : (
+                <Camera className="w-5 h-5" />
+              )}
+            </div>
+            <div className="flex-1">
+              <div className="text-xs font-semibold text-slate-700">
+                Profile Photo (Neon Object Storage)
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <label className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                  {uploadingPhoto ? "Uploading..." : photoUrl ? "Change Photo" : "Upload Photo"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoUpload}
+                    className="hidden"
+                  />
+                </label>
+                {photoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setPhotoUrl("")}
+                    className="text-xs text-rose-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
               Registration Number (Custom ID) *

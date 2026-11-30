@@ -78,6 +78,8 @@ export async function recordAttendance(
         member_id: member.id,
         scan_status: "inactive",
         scan_type: "in",
+        scanned_by_user_id: ctx.user.id,
+        scanned_by_email: ctx.user.email,
       });
 
       revalidatePath("/dashboard/scanner");
@@ -101,6 +103,8 @@ export async function recordAttendance(
         member_id: member.id,
         scan_status: "expired_member",
         scan_type: "in",
+        scanned_by_user_id: ctx.user.id,
+        scanned_by_email: ctx.user.email,
       });
 
       revalidatePath("/dashboard/scanner");
@@ -145,6 +149,8 @@ export async function recordAttendance(
       member_id: member.id,
       scan_status: "success",
       scan_type: scanType,
+      scanned_by_user_id: ctx.user.id,
+      scanned_by_email: ctx.user.email,
     });
 
     revalidatePath("/dashboard/scanner");

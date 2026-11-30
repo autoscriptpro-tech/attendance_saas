@@ -13,6 +13,7 @@ create table if not exists public.users (
 );
 
 alter table public.users add column if not exists tenant_id uuid;
+alter table public.users add column if not exists is_active boolean not null default true;
 alter table public.users drop constraint if exists users_role_check;
 alter table public.users add constraint users_role_check check (role in ('super_admin', 'tenant_admin', 'tenant_staff'));
 
@@ -47,6 +48,7 @@ create table if not exists public.members (
 );
 
 alter table public.members add column if not exists pass_token text;
+alter table public.members add column if not exists photo_url text;
 update public.members set pass_token = gen_random_uuid()::text where pass_token is null;
 create unique index if not exists idx_members_pass_token on public.members(pass_token);
 
@@ -61,6 +63,8 @@ create table if not exists public.attendance_logs (
 );
 
 alter table public.attendance_logs add column if not exists scan_type text not null default 'in';
+alter table public.attendance_logs add column if not exists scanned_by_user_id uuid;
+alter table public.attendance_logs add column if not exists scanned_by_email text;
 
 -- 5. Audit Logs table
 create table if not exists public.audit_logs (

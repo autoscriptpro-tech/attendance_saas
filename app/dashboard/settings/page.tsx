@@ -34,6 +34,7 @@ export default async function SettingsPage() {
         id: users.id,
         email: users.email,
         role: users.role,
+        is_active: users.is_active,
         created_at: users.created_at,
       })
       .from(users)

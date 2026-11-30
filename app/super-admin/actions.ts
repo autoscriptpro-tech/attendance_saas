@@ -350,3 +350,53 @@ export async function deleteTenant(tenantId: string) {
     return { success: false, error: message };
   }
 }
+
+export async function resetTenantAdminPassword(
+  tenantId: string,
+  newPassword: string
+) {
+  try {
+    const admin = await verifySuperAdmin();
+    const trimmed = newPassword?.trim();
+    if (!trimmed || trimmed.length < 6) {
+      return {
+        success: false,
+        error: "Password must be at least 6 characters long.",
+      };
+    }
+
+    const db = getDb();
+    const [tenant] = await db
+      .select({
+        id: tenants.id,
+        name: tenants.name,
+        admin_user_id: tenants.admin_user_id,
+      })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+
+    if (!tenant || !tenant.admin_user_id) {
+      return { success: false, error: "Tenant admin user not found." };
+    }
+
+    const passwordHash = await bcrypt.hash(trimmed, 12);
+    await db
+      .update(users)
+      .set({ password_hash: passwordHash })
+      .where(eq(users.id, tenant.admin_user_id));
+
+    await recordAuditLog({
+      tenantId,
+      actorUserId: admin.id,
+      actorEmail: admin.email,
+      action: "tenant.password_reset",
+      target: tenant.name,
+    });
+
+    return { success: true };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error occurred";
+    return { success: false, error: message };
+  }
+}

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Users, Camera, UserCheck, ClipboardList, Settings } from "lucide-react";
+import { Users, Camera, UserCheck, ClipboardList, CalendarRange, Settings } from "lucide-react";
 
 const ALL_NAV_ITEMS = [
   { href: "/dashboard", label: "Members", mobileLabel: "Members", icon: Users, adminOnly: true },
   { href: "/dashboard/scanner", label: "QR Scanner", mobileLabel: "Scanner", icon: Camera, adminOnly: false },
   { href: "/dashboard/profile", label: "Student Profile", mobileLabel: "Profile", icon: UserCheck, adminOnly: false },
   { href: "/dashboard/logs", label: "Attendance Logs", mobileLabel: "Logs", icon: ClipboardList, adminOnly: true },
+  { href: "/dashboard/register", label: "Register", mobileLabel: "Register", icon: CalendarRange, adminOnly: true },
   { href: "/dashboard/settings", label: "Settings", mobileLabel: "Settings", icon: Settings, adminOnly: true },
 ];
 

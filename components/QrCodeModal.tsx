@@ -18,6 +18,7 @@ import {
   Sparkles,
   Phone,
   Link2,
+  MessageCircle,
 } from "lucide-react";
 
 interface QrCodeModalProps {
@@ -36,6 +37,17 @@ export default function QrCodeModal({ member, tenantName, onClose }: QrCodeModal
     await navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleWhatsAppShare = () => {
+    if (!member.pass_token) return;
+    const passUrl = `${window.location.origin}/pass/${member.pass_token}`;
+    const msg = `Hi ${member.full_name}, here is your ${tenantName} Digital Attendance Pass (${member.reg_no}): ${passUrl}`;
+    const digits = (member.phone || "").replace(/\D/g, "");
+    const waUrl = digits
+      ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
   };
   const [copied, setCopied] = useState(false);
 
@@ -120,9 +132,17 @@ export default function QrCodeModal({ member, tenantName, onClose }: QrCodeModal
 
             {/* Member Profile Block */}
             <div className="px-5 pt-4 pb-2 text-center bg-white">
-              {/* Initials Avatar */}
-              <div className="mx-auto w-12 h-12 rounded-full bg-gradient-to-tr from-indigo-600 to-indigo-400 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-600/20 mb-2 ring-3 ring-indigo-50">
-                {initials}
+              {/* Avatar or Initials */}
+              <div className="mx-auto w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-600 to-indigo-400 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-600/20 mb-2 ring-3 ring-indigo-50 overflow-hidden">
+                {member.photo_url ? (
+                  <img
+                    src={member.photo_url}
+                    alt={member.full_name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  initials
+                )}
               </div>
 
               <h2 className="text-lg font-bold text-slate-900 tracking-tight leading-tight">
@@ -232,6 +252,17 @@ export default function QrCodeModal({ member, tenantName, onClose }: QrCodeModal
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>{copiedLink ? "Copied!" : "Pass Link"}</span>
+            </button>
+          )}
+
+          {member.pass_token && (
+            <button
+              onClick={handleWhatsAppShare}
+              className="flex-1 py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              title="Share pass link on WhatsApp"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>WhatsApp</span>
             </button>
           )}
 

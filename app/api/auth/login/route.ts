@@ -33,6 +33,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!user.is_active) {
+      return NextResponse.json(
+        { error: "This account has been disabled. Contact your organization administrator." },
+        { status: 403 }
+      );
+    }
+
     const passwordMatches = await bcrypt.compare(password, user.password_hash);
     if (!passwordMatches) {
       return NextResponse.json(

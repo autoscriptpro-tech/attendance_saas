@@ -96,6 +96,13 @@ export default async function PublicMemberPassPage({
 
         {/* Body */}
         <div className="p-6 flex flex-col items-center text-center">
+          {member.photo_url && (
+            <img
+              src={member.photo_url}
+              alt={member.full_name}
+              className="w-16 h-16 rounded-full object-cover border-2 border-indigo-100 shadow-sm mb-2"
+            />
+          )}
           <h2 className="text-xl font-bold text-slate-900">{member.full_name}</h2>
           <div className="mt-1 font-mono text-xs font-bold bg-slate-100 text-indigo-900 px-3 py-1 rounded-lg border border-slate-200">
             {member.reg_no}

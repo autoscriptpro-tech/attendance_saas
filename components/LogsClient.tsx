@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { AttendanceLog } from "@/types/database.types";
 import { formatDate } from "@/lib/utils";
 import {
@@ -18,12 +19,35 @@ import {
 
 interface LogsClientProps {
   logs: AttendanceLog[];
+  memberOptions?: { id: string; reg_no: string; full_name: string }[];
+  initialFrom?: string;
+  initialTo?: string;
+  initialMember?: string;
 }
 
-export default function LogsClient({ logs }: LogsClientProps) {
+export default function LogsClient({
+  logs,
+  memberOptions = [],
+  initialFrom = "",
+  initialTo = "",
+  initialMember = "",
+}: LogsClientProps) {
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [fromDate, setFromDate] = useState(initialFrom);
+  const [toDate, setToDate] = useState(initialTo);
+  const [selectedMember, setSelectedMember] = useState(initialMember);
   const [archiving, setArchiving] = useState(false);
+
+  const applyServerFilters = (nextFrom: string, nextTo: string, nextMember: string) => {
+    const params = new URLSearchParams();
+    if (nextFrom) params.set("from", nextFrom);
+    if (nextTo) params.set("to", nextTo);
+    if (nextMember) params.set("member", nextMember);
+    const qs = params.toString();
+    router.push(qs ? `/dashboard/logs?${qs}` : "/dashboard/logs");
+  };
   const [archiveInfo, setArchiveInfo] = useState<{
     url?: string;
     error?: string;
@@ -46,7 +70,7 @@ export default function LogsClient({ logs }: LogsClientProps) {
   };
 
   const buildCsvString = () => {
-    const headers = ["Scan Time", "Registration No", "Full Name", "Phone", "Type", "Status"];
+    const headers = ["Scan Time", "Registration No", "Full Name", "Phone", "Type", "Status", "Scanned By"];
     const rows = filteredLogs.map((log) => [
       escapeCsvCell(log.scanned_at),
       escapeCsvCell(log.members?.reg_no || ""),
@@ -54,6 +78,7 @@ export default function LogsClient({ logs }: LogsClientProps) {
       escapeCsvCell(log.members?.phone || ""),
       escapeCsvCell((log.scan_type || "in").toUpperCase()),
       escapeCsvCell(log.scan_status),
+      escapeCsvCell(log.scanned_by_email || ""),
     ]);
 
     return [
@@ -174,6 +199,72 @@ export default function LogsClient({ logs }: LogsClientProps) {
         </div>
       )}
 
+      {/* Date Range & Member Server Filters */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div>
+          <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
+            From Date
+          </label>
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              applyServerFilters(e.target.value, toDate, selectedMember);
+            }}
+            className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-800"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
+            To Date
+          </label>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              applyServerFilters(fromDate, e.target.value, selectedMember);
+            }}
+            className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-800"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
+            Member
+          </label>
+          <select
+            value={selectedMember}
+            onChange={(e) => {
+              setSelectedMember(e.target.value);
+              applyServerFilters(fromDate, toDate, e.target.value);
+            }}
+            className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-800 bg-white"
+          >
+            <option value="">All Members</option>
+            {memberOptions.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.full_name} ({m.reg_no})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              setFromDate("");
+              setToDate("");
+              setSelectedMember("");
+              applyServerFilters("", "", "");
+            }}
+            className="w-full py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+          >
+            Clear Filters
+          </button>
+        </div>
+      </div>
+
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
@@ -212,13 +303,14 @@ export default function LogsClient({ logs }: LogsClientProps) {
                 <th className="px-6 py-3.5">Registration No</th>
                 <th className="px-6 py-3.5">Member Name</th>
                 <th className="px-6 py-3.5">Phone</th>
+                <th className="px-6 py-3.5">Scanned By</th>
                 <th className="px-6 py-3.5">Verification Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-400 text-sm">
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-sm">
                     No attendance records found matching your filters.
                   </td>
                 </tr>
@@ -251,6 +343,10 @@ export default function LogsClient({ logs }: LogsClientProps) {
 
                       <td className="px-6 py-4 whitespace-nowrap text-slate-500 text-xs">
                         {log.members?.phone || "N/A"}
+                      </td>
+
+                      <td className="px-6 py-4 whitespace-nowrap text-slate-500 text-xs">
+                        {log.scanned_by_email || "—"}
                       </td>
 
                       <td className="px-6 py-4 whitespace-nowrap">

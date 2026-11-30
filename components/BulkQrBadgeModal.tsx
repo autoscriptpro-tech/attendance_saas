@@ -64,7 +64,14 @@ export default function BulkQrBadgeModal({
               <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
                 {tenantName}
               </div>
-              <div className="font-bold text-slate-900 text-sm mt-0.5 truncate w-full">
+              {member.photo_url && (
+                <img
+                  src={member.photo_url}
+                  alt={member.full_name}
+                  className="w-11 h-11 rounded-full object-cover border border-slate-200 mt-1.5"
+                />
+              )}
+              <div className="font-bold text-slate-900 text-sm mt-1 truncate w-full">
                 {member.full_name}
               </div>
               <div className="mt-3 p-2.5 bg-white border border-slate-200 rounded-xl">

@@ -18,22 +18,23 @@ export async function getTenantContext(): Promise<TenantContext | null> {
   const isStaff = user.role === "tenant_staff";
 
   if (isStaff) {
-    let tenantId = user.tenant_id;
-    if (!tenantId) {
-      const [dbUser] = await db
-        .select({ tenant_id: users.tenant_id })
-        .from(users)
-        .where(eq(users.id, user.id))
-        .limit(1);
-      tenantId = dbUser?.tenant_id || null;
-    }
+    const [dbUser] = await db
+      .select({
+        tenant_id: users.tenant_id,
+        is_active: users.is_active,
+      })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1);
 
-    if (!tenantId) return null;
+    if (!dbUser || !dbUser.is_active || !dbUser.tenant_id) {
+      return null;
+    }
 
     const [tenant] = await db
       .select()
       .from(tenants)
-      .where(eq(tenants.id, tenantId))
+      .where(eq(tenants.id, dbUser.tenant_id))
       .limit(1);
 
     if (!tenant) return null;

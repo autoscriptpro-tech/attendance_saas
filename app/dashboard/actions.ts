@@ -29,6 +29,7 @@ export async function createMember(formData: FormData) {
     const regNo = (formData.get("reg_no") as string)?.trim();
     const fullName = (formData.get("full_name") as string)?.trim();
     const phone = (formData.get("phone") as string)?.trim() || null;
+    const photoUrl = (formData.get("photo_url") as string)?.trim() || null;
     const membershipValidUntilStr = (
       formData.get("membership_valid_until") as string
     )?.trim();
@@ -63,6 +64,7 @@ export async function createMember(formData: FormData) {
       reg_no: regNo,
       full_name: fullName,
       phone,
+      photo_url: photoUrl,
       is_active: isActive,
       membership_valid_until: membershipValidUntil,
       pass_token: crypto.randomUUID(),
@@ -84,6 +86,7 @@ export async function updateMember(memberId: string, formData: FormData) {
     const regNo = (formData.get("reg_no") as string)?.trim();
     const fullName = (formData.get("full_name") as string)?.trim();
     const phone = (formData.get("phone") as string)?.trim() || null;
+    const photoUrl = (formData.get("photo_url") as string)?.trim() || null;
     const membershipValidUntilStr = (
       formData.get("membership_valid_until") as string
     )?.trim();
@@ -125,6 +128,7 @@ export async function updateMember(memberId: string, formData: FormData) {
         reg_no: regNo,
         full_name: fullName,
         phone,
+        photo_url: photoUrl,
         is_active: isActive,
         membership_valid_until: membershipValidUntil,
       })

@@ -7,6 +7,7 @@ import {
   updateTenantSchedule,
   createStaffUser,
   deleteStaffUser,
+  toggleStaffStatus,
   runManualCloudBackup,
 } from "@/app/dashboard/settings/actions";
 import {
@@ -112,6 +113,18 @@ export default function SettingsClient({
     const res = await deleteStaffUser(id);
     if (!res.success) {
       setMessage({ type: "error", text: res.error || "Delete failed." });
+    }
+  };
+
+  const handleToggleStaff = async (staff: StaffUser) => {
+    const res = await toggleStaffStatus(staff.id, staff.is_active);
+    if (!res.success) {
+      setMessage({ type: "error", text: res.error || "Failed to toggle staff." });
+    } else {
+      setMessage({
+        type: "success",
+        text: `${staff.email} is now ${!staff.is_active ? "Active" : "Disabled"}.`,
+      });
     }
   };
 
@@ -307,18 +320,37 @@ export default function SettingsClient({
                   className="px-4 py-2.5 flex items-center justify-between text-sm"
                 >
                   <div>
-                    <div className="font-semibold text-slate-800">{s.email}</div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-slate-800">{s.email}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          s.is_active
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-rose-50 text-rose-700 border border-rose-200"
+                        }`}
+                      >
+                        {s.is_active ? "Active" : "Disabled"}
+                      </span>
+                    </div>
                     <div className="text-[11px] text-slate-400">
                       Scanner Gatekeeper &bull; Added {formatDate(s.created_at)}
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleDeleteStaff(s.id, s.email)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                    title="Remove staff"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleToggleStaff(s)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    >
+                      {s.is_active ? "Disable" : "Enable"}
+                    </button>
+                    <button
+                      onClick={() => handleDeleteStaff(s.id, s.email)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                      title="Remove staff"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}

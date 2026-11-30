@@ -19,6 +19,7 @@ export const users = pgTable("users", {
     .notNull()
     .default("tenant_admin"),
   tenant_id: uuid("tenant_id"),
+  is_active: boolean("is_active").default(true).notNull(),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
     .notNull(),
@@ -69,6 +70,7 @@ export const members = pgTable(
       mode: "string",
     }),
     pass_token: text("pass_token").unique(),
+    photo_url: text("photo_url"),
     created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),
@@ -102,6 +104,8 @@ export const attendance_logs = pgTable(
       .$type<"in" | "out">()
       .default("in")
       .notNull(),
+    scanned_by_user_id: uuid("scanned_by_user_id"),
+    scanned_by_email: text("scanned_by_email"),
   },
   (table) => ({
     tenantDateIdx: index("idx_attendance_logs_tenant_date").on(

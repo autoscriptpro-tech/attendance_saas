@@ -63,7 +63,7 @@ export default function ScannerClient({
           },
         };
 
-        setLogs((prev) => [newLogEntry, ...prev.slice(0, 19)]);
+        setLogs((prev) => [newLogEntry, ...prev]);
       }
     } catch (err: unknown) {
       console.error("Attendance processing failed:", err);
@@ -78,6 +78,21 @@ export default function ScannerClient({
   };
 
   const successScansToday = logs.filter((l) => l.scan_status === "success").length;
+
+  // Compute live "Currently Inside" members when Check-In/Check-Out is enabled
+  const currentlyInside = (() => {
+    if (!enableCheckout) return [];
+    const latestByMember = new Map<string, AttendanceLog>();
+    for (const log of logs) {
+      if (log.scan_status !== "success") continue;
+      if (!latestByMember.has(log.member_id)) {
+        latestByMember.set(log.member_id, log);
+      }
+    }
+    return Array.from(latestByMember.values()).filter(
+      (l) => l.scan_type === "in"
+    );
+  })();
 
   return (
     <div className="space-y-4 max-w-xl mx-auto pb-10">
@@ -142,6 +157,49 @@ export default function ScannerClient({
           </div>
         )}
       </div>
+
+      {/* Currently Inside Live Board (only when Check-In/Out is enabled) */}
+      {enableCheckout && (
+        <div className="bg-white rounded-2xl border border-indigo-200/80 shadow-xs overflow-hidden">
+          <div className="px-4 py-3 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-bold text-indigo-950 uppercase tracking-wider">
+                Currently Inside ({currentlyInside.length})
+              </span>
+            </div>
+            <span className="text-[11px] text-indigo-600 font-medium">
+              Live Presence Board
+            </span>
+          </div>
+          {currentlyInside.length === 0 ? (
+            <div className="p-4 text-center text-xs text-slate-400">
+              No members currently checked in.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 max-h-52 overflow-y-auto">
+              {currentlyInside.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="px-4 py-2.5 flex items-center justify-between text-xs"
+                >
+                  <div>
+                    <span className="font-semibold text-slate-900">
+                      {entry.members?.full_name || "Member"}
+                    </span>
+                    <span className="ml-2 font-mono text-[11px] text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+                      {entry.members?.reg_no}
+                    </span>
+                  </div>
+                  <span className="text-slate-500">
+                    In at {formatDate(entry.scanned_at)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Live Recent Scans Feed */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

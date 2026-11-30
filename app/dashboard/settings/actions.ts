@@ -153,6 +153,50 @@ export async function deleteStaffUser(staffId: string) {
   }
 }
 
+export async function toggleStaffStatus(staffId: string, currentActive: boolean) {
+  try {
+    const { tenant, user, db } = await requireTenantAdmin();
+
+    const [staff] = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(
+        and(
+          eq(users.id, staffId),
+          eq(users.tenant_id, tenant.id),
+          eq(users.role, "tenant_staff")
+        )
+      )
+      .limit(1);
+
+    if (!staff) {
+      return { success: false, error: "Staff account not found." };
+    }
+
+    await db
+      .update(users)
+      .set({ is_active: !currentActive })
+      .where(eq(users.id, staffId));
+
+    await recordAuditLog({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      action: "staff.status_toggle",
+      target: staff.email,
+      details: `is_active=${!currentActive}`,
+    });
+
+    revalidatePath("/dashboard/settings");
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to update staff status.",
+    };
+  }
+}
+
 export async function runManualCloudBackup() {
   try {
     const { tenant, user, db } = await requireTenantAdmin();

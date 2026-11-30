@@ -7,6 +7,7 @@ import {
   extendTenantValidity,
   setTenantLicenseDate,
   toggleTenantCheckout,
+  resetTenantAdminPassword,
   revokeTenantLicense,
   deleteTenant,
 } from "@/app/super-admin/actions";
@@ -40,6 +41,7 @@ export default function TenantTable({ tenants }: TenantTableProps) {
     null
   );
   const [customDateInput, setCustomDateInput] = useState("");
+  const [newPasswordInput, setNewPasswordInput] = useState("");
   const [notification, setNotification] = useState<{
     type: "success" | "error";
     message: string;
@@ -132,6 +134,28 @@ export default function TenantTable({ tenants }: TenantTableProps) {
       );
     } else {
       showToast("error", result.error || "Failed to update checkout setting.");
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTenant || !newPasswordInput) return;
+
+    setUpdatingId(editingTenant.id);
+    const result = await resetTenantAdminPassword(
+      editingTenant.id,
+      newPasswordInput
+    );
+    setUpdatingId(null);
+
+    if (result.success) {
+      setNewPasswordInput("");
+      showToast(
+        "success",
+        `Reset admin password for "${editingTenant.name}".`
+      );
+    } else {
+      showToast("error", result.error || "Failed to reset password.");
     }
   };
 
@@ -491,6 +515,34 @@ export default function TenantTable({ tenants }: TenantTableProps) {
                 {editingTenant.enable_checkout ? "Enabled" : "Disabled"}
               </button>
             </div>
+
+            {/* Reset Admin Password */}
+            <form
+              onSubmit={handleResetPassword}
+              className="pt-3 border-t border-slate-800 space-y-2"
+            >
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Reset Admin Password
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  minLength={6}
+                  required
+                  value={newPasswordInput}
+                  onChange={(e) => setNewPasswordInput(e.target.value)}
+                  placeholder="New password (6+ chars)"
+                  className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  type="submit"
+                  disabled={updatingId === editingTenant.id}
+                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-indigo-600 border border-slate-700 text-xs font-semibold text-white transition-colors cursor-pointer"
+                >
+                  Reset
+                </button>
+              </div>
+            </form>
 
             {/* Danger / Pause Controls */}
             <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">

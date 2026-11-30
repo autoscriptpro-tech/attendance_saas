@@ -29,6 +29,7 @@ export default async function ScannerPage() {
       scanned_at: attendance_logs.scanned_at,
       scan_status: attendance_logs.scan_status,
       scan_type: attendance_logs.scan_type,
+      scanned_by_email: attendance_logs.scanned_by_email,
       member_full_name: members.full_name,
       member_reg_no: members.reg_no,
       member_phone: members.phone,
@@ -42,7 +43,7 @@ export default async function ScannerPage() {
       )
     )
     .orderBy(desc(attendance_logs.scanned_at))
-    .limit(20);
+    .limit(200);
 
   const initialLogs: AttendanceLog[] = rawLogs.map((item) => ({
     id: item.id,
@@ -51,6 +52,7 @@ export default async function ScannerPage() {
     scanned_at: item.scanned_at,
     scan_status: item.scan_status,
     scan_type: item.scan_type,
+    scanned_by_email: item.scanned_by_email,
     members: item.member_reg_no
       ? {
           full_name: item.member_full_name || "",

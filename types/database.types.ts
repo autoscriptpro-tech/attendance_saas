@@ -34,6 +34,7 @@ export interface Member {
   is_active: boolean;
   membership_valid_until: string | null;
   pass_token: string | null;
+  photo_url?: string | null;
   created_at: string;
 }
 
@@ -44,6 +45,8 @@ export interface AttendanceLogRow {
   scanned_at: string;
   scan_status: ScanStatus;
   scan_type?: ScanType;
+  scanned_by_user_id?: string | null;
+  scanned_by_email?: string | null;
 }
 
 export interface AttendanceLog extends AttendanceLogRow {
@@ -69,5 +72,6 @@ export interface StaffUser {
   id: string;
   email: string;
   role: UserRole;
+  is_active: boolean;
   created_at: string;
 }
