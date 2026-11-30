@@ -86,7 +86,15 @@ export default function SettingsClient({
   const handleSaveSchedule = async () => {
     setSavingSchedule(true);
     setMessage(null);
-    const res = await updateTenantSchedule(workingDays, holidays);
+    const mergedHolidays =
+      newHoliday && !holidays.includes(newHoliday)
+        ? [...holidays, newHoliday].sort()
+        : holidays;
+    if (newHoliday && !holidays.includes(newHoliday)) {
+      setHolidays(mergedHolidays);
+      setNewHoliday("");
+    }
+    const res = await updateTenantSchedule(workingDays, mergedHolidays);
     setSavingSchedule(false);
     setMessage(
       res.success
