@@ -16,6 +16,10 @@ import {
   Clock,
   Sparkles,
   Lock,
+  Dumbbell,
+  GraduationCap,
+  Building2,
+  Mail,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -52,9 +56,9 @@ const FEATURES = [
     color: "bg-purple-500/10 text-purple-400 border-purple-500/20",
   },
   {
-    icon: CloudUpload,
-    title: "Neon Cloud Backups & Expiry Alerts",
-    desc: "Automated daily JSON backups to Neon Object Storage, in-app expiry alerts with WhatsApp reminders, and optional Gmail SMTP digests.",
+    icon: Mail,
+    title: "3-Day Expiry Alerts & Cloud Backups",
+    desc: "Automated daily emails to students & admins 3 days before expiry via free Gmail SMTP, plus WhatsApp reminders and Neon Object Storage backups.",
     color: "bg-rose-500/10 text-rose-400 border-rose-500/20",
   },
 ];
@@ -75,7 +79,7 @@ export default async function LandingPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30">
               <QrCode className="w-5 h-5" />
@@ -85,9 +89,12 @@ export default async function LandingPage() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
             <a href="#features" className="hover:text-white transition-colors">
               Features
+            </a>
+            <a href="#use-cases" className="hover:text-white transition-colors">
+              Use Cases
             </a>
             <a href="#how-it-works" className="hover:text-white transition-colors">
               How It Works
@@ -118,67 +125,166 @@ export default async function LandingPage() {
 
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-slate-800/70">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/30 via-slate-950 to-slate-950 pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 relative z-10 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-semibold mb-6">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Multi-Tenant QR Attendance &amp; Identity Verification SaaS</span>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-indigo-900/35 via-slate-950 to-slate-950 pointer-events-none" />
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Hero Copy */}
+          <div className="lg:col-span-7 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-semibold mb-6">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Multi-Tenant QR Attendance &amp; Identity Verification SaaS</span>
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+              Fast QR Attendance for{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-300">
+                Schools, Gyms &amp; Teams
+              </span>
+            </h1>
+
+            <p className="mt-6 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+              Provision isolated organization portals with custom license dates, scan member QR badges
+              from any phone, track In/Out presence, send 3-day automated expiry alerts, and export
+              monthly registers—powered by Neon Postgres &amp; Object Storage.
+            </p>
+
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+              <Link
+                href={dashboardHref}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-xl shadow-indigo-600/25 transition-all"
+              >
+                <span>{user ? "Go to Dashboard" : "Launch Client Portal"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/docs"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition-all"
+              >
+                <BookOpen className="w-4 h-4 text-indigo-400" />
+                <span>Read Documentation</span>
+              </Link>
+            </div>
+
+            <div className="mt-10 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-3 text-xs text-slate-400">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                Neon Postgres Isolation
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-indigo-400" />
+                Optional In / Out Tracking
+              </span>
+              <span className="flex items-center gap-1.5">
+                <MessageCircle className="w-4 h-4 text-emerald-400" />
+                WhatsApp + 3-Day Email Alerts
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Lock className="w-4 h-4 text-cyan-400" />
+                Staff Gatekeeper Roles
+              </span>
+            </div>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.1]">
-            Fast QR Attendance for{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-300">
-              Schools, Gyms &amp; Teams
-            </span>
-          </h1>
+          {/* Right Hero Live Preview Card */}
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl bg-slate-900/90 border border-slate-800 shadow-2xl p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+                    <QrCode className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-white">Live Attendance Station</div>
+                    <div className="text-[11px] text-slate-400">Multi-Tenant Portal</div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Online
+                </span>
+              </div>
 
-          <p className="mt-6 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            Provision isolated organization portals with custom license dates, scan member QR badges
-            from any phone, track In/Out presence, and export monthly registers—powered by Neon
-            Postgres and Object Storage.
-          </p>
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-bold text-emerald-300">CHECKED IN &bull; 09:02 AM</div>
+                  <div className="text-sm font-bold text-white mt-0.5">Alice Johnson (S1001)</div>
+                  <div className="text-[11px] text-emerald-200/70 mt-0.5">
+                    Active Membership &bull; Valid until Mar 31, 2027
+                  </div>
+                </div>
+                <CheckCircle2 className="w-7 h-7 text-emerald-400 flex-shrink-0" />
+              </div>
 
-          <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link
-              href={dashboardHref}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-xl shadow-indigo-600/25 transition-all"
-            >
-              <span>{user ? "Go to Dashboard" : "Launch Client Portal"}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/docs"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition-all"
-            >
-              <BookOpen className="w-4 h-4 text-indigo-400" />
-              <span>Read Documentation</span>
-            </Link>
-          </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] uppercase text-slate-400 font-semibold">Inside Now</div>
+                  <div className="text-lg font-bold text-white mt-0.5">42</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] uppercase text-slate-400 font-semibold">Attendance</div>
+                  <div className="text-lg font-bold text-indigo-400 mt-0.5">94.5%</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] uppercase text-slate-400 font-semibold">Expiring ≤3d</div>
+                  <div className="text-lg font-bold text-amber-400 mt-0.5">3</div>
+                </div>
+              </div>
 
-          {/* Trust Pills */}
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              Tenant-Isolated Neon Postgres
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-indigo-400" />
-              Optional Check-In / Check-Out
-            </span>
-            <span className="flex items-center gap-1.5">
-              <MessageCircle className="w-4 h-4 text-emerald-400" />
-              1-Click WhatsApp Pass &amp; Expiry Alerts
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Lock className="w-4 h-4 text-cyan-400" />
-              JWT Cookie Auth + Staff Roles
-            </span>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                <span className="text-slate-400">Monthly Register (Dec)</span>
+                <div className="flex items-center gap-1 font-mono font-bold">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">P</span>
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">P</span>
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">H</span>
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">P</span>
+                  <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400">A</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
+      {/* Use Cases Strip */}
+      <section id="use-cases" className="border-b border-slate-800/70 bg-slate-900/30 py-14">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              icon: Dumbbell,
+              title: "Gyms & Fitness Studios",
+              desc: "Track member check-ins, auto-flag expired plans at the gate, and send 3-day renewal reminders on email & WhatsApp.",
+            },
+            {
+              icon: GraduationCap,
+              title: "Schools & Coaching Centers",
+              desc: "Import student rosters via CSV, print bulk A4 QR ID sheets, and export monthly attendance registers with custom holidays.",
+            },
+            {
+              icon: Building2,
+              title: "Offices & Co-Working",
+              desc: "Enable Check-In / Check-Out mode per organization to monitor live on-premise presence and daily cloud backups.",
+            },
+          ].map((u) => {
+            const Icon = u.icon;
+            return (
+              <div
+                key={u.title}
+                className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-start gap-4"
+              >
+                <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex-shrink-0">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">{u.title}</h3>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">{u.desc}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Features Grid */}
-      <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <section id="features" className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20">
         <div className="text-center max-w-2xl mx-auto mb-14">
           <h2 className="text-2xl sm:text-3xl font-bold text-white">
             Everything You Need to Run Attendance
@@ -194,7 +300,7 @@ export default async function LandingPage() {
             return (
               <div
                 key={f.title}
-                className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-colors"
+                className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-indigo-500/40 transition-colors"
               >
                 <div
                   className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 ${f.color}`}
@@ -216,7 +322,7 @@ export default async function LandingPage() {
         id="how-it-works"
         className="border-t border-slate-800/70 bg-slate-900/40 py-20"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
               How It Works in 3 Steps
@@ -233,12 +339,12 @@ export default async function LandingPage() {
               {
                 step: "02",
                 title: "Import Members & Share Passes",
-                desc: "Add or CSV-import members with profile photos, print A4 QR badge sheets, or send Public Digital Pass links via WhatsApp.",
+                desc: "Add or CSV-import members with emails & photos, print A4 QR badge sheets, or send Public Digital Pass links via WhatsApp.",
               },
               {
                 step: "03",
-                title: "Scan & Track Automatically",
-                desc: "Admins or Staff scan QR codes on mobile, view live presence, export Monthly Registers, and rely on daily cloud backups.",
+                title: "Scan, Alert & Export",
+                desc: "Admins or Staff scan QR codes on mobile, students get automated 3-day expiry emails, and daily backups run to Neon Object Storage.",
               },
             ].map((item) => (
               <div
@@ -259,9 +365,9 @@ export default async function LandingPage() {
           <div className="mt-12 text-center">
             <Link
               href="/docs"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors shadow-lg shadow-indigo-600/20"
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CloudUpload className="w-4 h-4" />
               <span>Explore Full User &amp; Admin Documentation</span>
             </Link>
           </div>
@@ -270,7 +376,7 @@ export default async function LandingPage() {
 
       {/* Footer */}
       <footer className="mt-auto border-t border-slate-800 py-8 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             AttendanceTracker SaaS &bull; Built on Next.js, Neon Postgres &amp; Object Storage
           </div>

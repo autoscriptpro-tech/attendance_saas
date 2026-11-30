@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Member } from "@/types/database.types";
 import { formatDateOnly, getDaysRemaining } from "@/lib/utils";
-import { sendExpiryDigestEmail } from "@/app/dashboard/actions";
+import { sendExpiryDigestEmail, sendStudentExpiryEmails } from "@/app/dashboard/actions";
 import {
   AlertTriangle,
   MessageCircle,
@@ -25,6 +25,7 @@ export default function ExpiryAlertsCard({
   mailerConfigured,
 }: ExpiryAlertsCardProps) {
   const [sending, setSending] = useState(false);
+  const [sendingStudents, setSendingStudents] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{
     type: "success" | "error";
     text: string;
@@ -76,6 +77,21 @@ export default function ExpiryAlertsCard({
     );
   };
 
+  const handleEmailStudents = async () => {
+    setSendingStudents(true);
+    setStatusMsg(null);
+    const res = await sendStudentExpiryEmails();
+    setSendingStudents(false);
+    setStatusMsg(
+      res.success
+        ? {
+            type: "success",
+            text: `Sent renewal reminder email to ${res.sentCount} student(s).`,
+          }
+        : { type: "error", text: res.error || "Failed to send student emails." }
+    );
+  };
+
   return (
     <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 shadow-xs space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -94,19 +110,35 @@ export default function ExpiryAlertsCard({
         </div>
 
         {mailerConfigured && (
-          <button
-            type="button"
-            onClick={handleSendDigest}
-            disabled={sending}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-          >
-            {sending ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Mail className="w-3.5 h-3.5 text-amber-700" />
-            )}
-            <span>{sending ? "Sending..." : "Email Me Digest"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleEmailStudents}
+              disabled={sendingStudents}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {sendingStudents ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Mail className="w-3.5 h-3.5" />
+              )}
+              <span>{sendingStudents ? "Emailing..." : "Email Students (≤3d)"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSendDigest}
+              disabled={sending}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {sending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Mail className="w-3.5 h-3.5 text-amber-700" />
+              )}
+              <span>{sending ? "Sending..." : "Email Me Digest"}</span>
+            </button>
+          </div>
         )}
       </div>
 

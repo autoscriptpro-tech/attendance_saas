@@ -30,6 +30,7 @@ export async function createMember(formData: FormData) {
 
     const regNo = (formData.get("reg_no") as string)?.trim();
     const fullName = (formData.get("full_name") as string)?.trim();
+    const email = (formData.get("email") as string)?.trim().toLowerCase() || null;
     const phone = (formData.get("phone") as string)?.trim() || null;
     const photoUrl = (formData.get("photo_url") as string)?.trim() || null;
     const membershipValidUntilStr = (
@@ -65,6 +66,7 @@ export async function createMember(formData: FormData) {
       tenant_id: tenant.id,
       reg_no: regNo,
       full_name: fullName,
+      email,
       phone,
       photo_url: photoUrl,
       is_active: isActive,
@@ -87,6 +89,7 @@ export async function updateMember(memberId: string, formData: FormData) {
 
     const regNo = (formData.get("reg_no") as string)?.trim();
     const fullName = (formData.get("full_name") as string)?.trim();
+    const email = (formData.get("email") as string)?.trim().toLowerCase() || null;
     const phone = (formData.get("phone") as string)?.trim() || null;
     const photoUrl = (formData.get("photo_url") as string)?.trim() || null;
     const membershipValidUntilStr = (
@@ -129,6 +132,7 @@ export async function updateMember(memberId: string, formData: FormData) {
       .set({
         reg_no: regNo,
         full_name: fullName,
+        email,
         phone,
         photo_url: photoUrl,
         is_active: isActive,
@@ -186,6 +190,7 @@ export async function toggleMemberStatus(
 export interface CsvImportRow {
   reg_no: string;
   full_name: string;
+  email?: string;
   phone?: string;
   membership_valid_until?: string;
   is_active?: boolean;
@@ -212,6 +217,7 @@ export async function bulkImportMembers(rows: CsvImportRow[]) {
       tenant_id: string;
       reg_no: string;
       full_name: string;
+      email: string | null;
       phone: string | null;
       is_active: boolean;
       membership_valid_until: string | null;
@@ -248,6 +254,7 @@ export async function bulkImportMembers(rows: CsvImportRow[]) {
         tenant_id: tenant.id,
         reg_no: regNo,
         full_name: fullName,
+        email: row.email?.trim().toLowerCase() || null,
         phone: row.phone?.trim() || null,
         is_active: row.is_active !== false,
         membership_valid_until: validUntilIso,
@@ -337,6 +344,77 @@ export async function sendExpiryDigestEmail() {
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to send email.",
+    };
+  }
+}
+
+export async function sendStudentExpiryEmails() {
+  try {
+    const { tenant, user, db } = await getAdminTenant();
+    const smtp = { user: tenant.smtp_email, pass: tenant.smtp_app_password };
+
+    if (!isMailerConfigured(smtp)) {
+      return {
+        success: false,
+        error: "Email is not configured. Go to Settings → Configure Email.",
+      };
+    }
+
+    const allMembers = await db
+      .select()
+      .from(members)
+      .where(eq(members.tenant_id, tenant.id));
+
+    const targets = allMembers.filter((m) => {
+      if (!m.is_active || !m.membership_valid_until || !m.email) return false;
+      const d = getDaysRemaining(m.membership_valid_until);
+      return d <= 3;
+    });
+
+    if (targets.length === 0) {
+      return {
+        success: false,
+        error: "No expiring students (≤3 days) have an email address saved.",
+      };
+    }
+
+    const appUrl = (
+      process.env.NEXT_PUBLIC_APP_URL || "https://attedancesaas.vercel.app"
+    ).replace(/\/+$/, "");
+
+    let sentCount = 0;
+    for (const m of targets) {
+      const days = getDaysRemaining(m.membership_valid_until!);
+      const passLink = m.pass_token ? `${appUrl}/pass/${m.pass_token}` : "";
+      const expiryText =
+        days <= 0
+          ? `expired on ${formatDateOnly(m.membership_valid_until)}`
+          : `expires in ${days} day(s) on ${formatDateOnly(m.membership_valid_until)}`;
+
+      await sendEmail({
+        to: m.email!,
+        subject: `[${tenant.name}] Membership Renewal Reminder`,
+        text: `Hi ${m.full_name},\n\nYour ${tenant.name} membership (${m.reg_no}) ${expiryText}.\nPlease renew to continue uninterrupted attendance check-ins.${
+          passLink ? `\n\nDigital Pass: ${passLink}` : ""
+        }\n\n— ${tenant.name}`,
+        smtp,
+      });
+      sentCount++;
+    }
+
+    await recordAuditLog({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      action: "alerts.student_expiry_emails_sent",
+      target: `${sentCount} student(s)`,
+    });
+
+    return { success: true, sentCount };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to send student emails.",
     };
   }
 }

@@ -53,9 +53,9 @@ export default function CsvImportModal({ isOpen, onClose }: CsvImportModalProps)
 
   const downloadTemplate = () => {
     const csv = [
-      "reg_no,full_name,phone,membership_valid_until,is_active",
-      "S1001,Alice Johnson,+919876543210,2027-03-31,true",
-      "S1002,Bob Smith,+919876543211,2027-03-31,true",
+      "reg_no,full_name,email,phone,membership_valid_until,is_active",
+      "S1001,Alice Johnson,alice@example.com,+919876543210,2027-03-31,true",
+      "S1002,Bob Smith,bob@example.com,+919876543211,2027-03-31,true",
     ].join("\n");
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -91,6 +91,7 @@ export default function CsvImportModal({ isOpen, onClose }: CsvImportModalProps)
     const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
     const regIdx = headers.findIndex((h) => h === "reg_no" || h === "regno" || h === "id");
     const nameIdx = headers.findIndex((h) => h === "full_name" || h === "name");
+    const emailIdx = headers.findIndex((h) => h === "email" || h === "mail");
     const phoneIdx = headers.findIndex((h) => h === "phone" || h === "mobile");
     const validIdx = headers.findIndex(
       (h) => h === "membership_valid_until" || h === "valid_until" || h === "expiry"
@@ -114,6 +115,7 @@ export default function CsvImportModal({ isOpen, onClose }: CsvImportModalProps)
       parsed.push({
         reg_no,
         full_name,
+        email: emailIdx !== -1 ? cols[emailIdx] || undefined : undefined,
         phone: phoneIdx !== -1 ? cols[phoneIdx] || undefined : undefined,
         membership_valid_until: validIdx !== -1 ? cols[validIdx] || undefined : undefined,
         is_active: activeRaw !== "false" && activeRaw !== "0" && activeRaw !== "no",

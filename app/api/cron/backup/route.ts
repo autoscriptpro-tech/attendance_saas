@@ -110,6 +110,40 @@ export async function GET(request: Request) {
             alertsSent.push(adminUser.email);
           }
         }
+
+        // Send direct email alerts to students/members 3 days before expiry
+        if (tenant.notify_members_before_expiry && expiringMembers.length > 0) {
+          const appUrl = (
+            process.env.NEXT_PUBLIC_APP_URL || "https://attedancesaas.vercel.app"
+          ).replace(/\/+$/, "");
+          let studentSent = 0;
+
+          for (const m of expiringMembers) {
+            if (!m.email) continue;
+            const days = getDaysRemaining(m.membership_valid_until!);
+            const passLink = m.pass_token ? `${appUrl}/pass/${m.pass_token}` : "";
+
+            await sendEmail({
+              to: m.email,
+              subject: `[${tenant.name}] Membership Expires in ${days} Day(s)`,
+              text: `Hi ${m.full_name},\n\nYour ${tenant.name} membership (${m.reg_no}) expires in ${days} day(s) on ${formatDateOnly(m.membership_valid_until)}.\nPlease renew to continue uninterrupted check-ins.${
+                passLink ? `\n\nYour Digital Pass: ${passLink}` : ""
+              }\n\n— ${tenant.name}`,
+              smtp,
+            });
+            studentSent++;
+          }
+
+          if (studentSent > 0) {
+            await recordAuditLog({
+              tenantId: tenant.id,
+              actorEmail: "system@cron",
+              action: "alerts.student_expiry_emails_sent",
+              target: `${studentSent} student(s)`,
+              details: "automated 3-day pre-expiry reminder",
+            });
+          }
+        }
       }
     }
 

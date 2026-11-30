@@ -174,6 +174,22 @@ export default function MemberModal({ member, isOpen, onClose }: MemberModalProp
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Student / Member Email (Optional)
+            </label>
+            <input
+              type="email"
+              name="email"
+              defaultValue={member?.email || ""}
+              placeholder="e.g. student@example.com"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+            />
+            <p className="text-[11px] text-slate-500 mt-1">
+              Used for automated expiry reminder emails (3 days before expiry).
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
               Phone Number
             </label>
             <input

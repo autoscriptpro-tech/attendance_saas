@@ -12,6 +12,7 @@ import {
   sendTestAlertEmail,
   saveTenantSmtpConfig,
   clearTenantSmtpConfig,
+  toggleStudentExpiryAlerts,
 } from "@/app/dashboard/settings/actions";
 import {
   CalendarDays,
@@ -67,6 +68,9 @@ export default function SettingsClient({
   const [smtpEmail, setSmtpEmail] = useState(tenant.smtp_email || "");
   const [smtpPass, setSmtpPass] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
+  const [autoNotifyStudents, setAutoNotifyStudents] = useState(
+    tenant.notify_members_before_expiry ?? true
+  );
   const [backupUrl, setBackupUrl] = useState<string | null>(null);
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -188,6 +192,21 @@ export default function SettingsClient({
       setSmtpEmail("");
       setSmtpPass("");
       setMessage({ type: "success", text: "Custom email configuration removed." });
+    }
+  };
+
+  const handleToggleAutoNotify = async () => {
+    const next = !autoNotifyStudents;
+    setAutoNotifyStudents(next);
+    const res = await toggleStudentExpiryAlerts(next);
+    if (!res.success) {
+      setAutoNotifyStudents(!next);
+      setMessage({ type: "error", text: res.error || "Failed to update." });
+    } else {
+      setMessage({
+        type: "success",
+        text: `Automated 3-day student expiry emails ${next ? "enabled" : "disabled"}.`,
+      });
     }
   };
 
@@ -613,6 +632,23 @@ export default function SettingsClient({
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-900"
                 />
               </div>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                <div>
+                  <div className="text-xs font-semibold text-slate-800">
+                    Auto-Email Students 3 Days Before Expiry
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Daily cron emails students with an email address 3 days before expiry.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={autoNotifyStudents}
+                  onChange={handleToggleAutoNotify}
+                  className="w-4 h-4 accent-indigo-600 rounded"
+                />
+              </label>
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 {tenant.smtp_email ? (

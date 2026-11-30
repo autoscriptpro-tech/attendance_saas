@@ -357,3 +357,31 @@ export async function clearTenantSmtpConfig() {
     };
   }
 }
+
+export async function toggleStudentExpiryAlerts(enabled: boolean) {
+  try {
+    const { tenant, user, db } = await requireTenantAdmin();
+
+    await db
+      .update(tenants)
+      .set({ notify_members_before_expiry: enabled })
+      .where(eq(tenants.id, tenant.id));
+
+    await recordAuditLog({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      action: "alerts.student_auto_notify_toggle",
+      target: tenant.name,
+      details: `notify_members_before_expiry=${enabled}`,
+    });
+
+    revalidatePath("/dashboard/settings");
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to update alert setting.",
+    };
+  }
+}

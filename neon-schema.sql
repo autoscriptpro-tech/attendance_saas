@@ -34,6 +34,7 @@ alter table public.tenants add column if not exists working_days integer[] not n
 alter table public.tenants add column if not exists holidays text[] not null default '{}'::text[];
 alter table public.tenants add column if not exists smtp_email text;
 alter table public.tenants add column if not exists smtp_app_password text;
+alter table public.tenants add column if not exists notify_members_before_expiry boolean not null default true;
 
 -- 3. Members table
 create table if not exists public.members (
@@ -50,6 +51,7 @@ create table if not exists public.members (
 );
 
 alter table public.members add column if not exists pass_token text;
+alter table public.members add column if not exists email text;
 alter table public.members add column if not exists photo_url text;
 update public.members set pass_token = gen_random_uuid()::text where pass_token is null;
 create unique index if not exists idx_members_pass_token on public.members(pass_token);

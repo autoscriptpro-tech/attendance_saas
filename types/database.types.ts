@@ -20,6 +20,7 @@ export interface Tenant {
   holidays: string[];
   smtp_email?: string | null;
   smtp_app_password?: string | null;
+  notify_members_before_expiry?: boolean;
   created_at: string;
 }
 
@@ -32,6 +33,7 @@ export interface Member {
   tenant_id: string;
   reg_no: string;
   full_name: string;
+  email?: string | null;
   phone: string | null;
   is_active: boolean;
   membership_valid_until: string | null;

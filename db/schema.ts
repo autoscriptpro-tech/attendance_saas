@@ -47,6 +47,9 @@ export const tenants = pgTable(
       .notNull(),
     smtp_email: text("smtp_email"),
     smtp_app_password: text("smtp_app_password"),
+    notify_members_before_expiry: boolean("notify_members_before_expiry")
+      .default(true)
+      .notNull(),
     created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),
@@ -65,6 +68,7 @@ export const members = pgTable(
       .references(() => tenants.id, { onDelete: "cascade" }),
     reg_no: text("reg_no").notNull(),
     full_name: text("full_name").notNull(),
+    email: text("email"),
     phone: text("phone"),
     is_active: boolean("is_active").default(true).notNull(),
     membership_valid_until: timestamp("membership_valid_until", {
