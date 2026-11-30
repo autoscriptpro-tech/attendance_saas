@@ -3,7 +3,9 @@ import { and, count, desc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { attendance_logs, members as membersTable } from "@/db/schema";
 import { getTenantContext } from "@/lib/tenant-auth";
+import { isMailerConfigured } from "@/lib/mailer";
 import MemberTable from "@/components/MemberTable";
+import ExpiryAlertsCard from "@/components/ExpiryAlertsCard";
 import { Users, UserCheck, CalendarCheck, Camera } from "lucide-react";
 import Link from "next/link";
 
@@ -112,6 +114,13 @@ export default async function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Expiring / Expired Members Alert Panel + WhatsApp Reminders */}
+      <ExpiryAlertsCard
+        members={members}
+        tenantName={tenant.name}
+        mailerConfigured={isMailerConfigured()}
+      />
 
       {/* Members Table */}
       <MemberTable members={members} tenantName={tenant.name} />

@@ -7,6 +7,8 @@ import { getDb } from "@/db";
 import { members } from "@/db/schema";
 import { getTenantContext } from "@/lib/tenant-auth";
 import { recordAuditLog } from "@/lib/audit";
+import { isMailerConfigured, sendEmail } from "@/lib/mailer";
+import { formatDateOnly, getDaysRemaining } from "@/lib/utils";
 
 async function getAdminTenant() {
   const ctx = await getTenantContext();
@@ -276,5 +278,63 @@ export async function bulkImportMembers(rows: CsvImportRow[]) {
     const message =
       err instanceof Error ? err.message : "Bulk import failed";
     return { success: false, error: message };
+  }
+}
+
+export async function sendExpiryDigestEmail() {
+  try {
+    const { tenant, user, db } = await getAdminTenant();
+
+    if (!isMailerConfigured()) {
+      return {
+        success: false,
+        error: "Gmail SMTP is not configured (GMAIL_USER / GMAIL_APP_PASSWORD).",
+      };
+    }
+
+    const allMembers = await db
+      .select()
+      .from(members)
+      .where(eq(members.tenant_id, tenant.id));
+
+    const expiring = allMembers.filter((m) => {
+      if (!m.is_active || !m.membership_valid_until) return false;
+      return getDaysRemaining(m.membership_valid_until) <= 7;
+    });
+
+    if (expiring.length === 0) {
+      return { success: false, error: "No members expiring within 7 days." };
+    }
+
+    const lines = expiring.map((m) => {
+      const days = getDaysRemaining(m.membership_valid_until!);
+      const status =
+        days <= 0
+          ? `EXPIRED on ${formatDateOnly(m.membership_valid_until)}`
+          : `expires in ${days} day(s) (${formatDateOnly(m.membership_valid_until)})`;
+      return `• ${m.full_name} (${m.reg_no}) — ${status}${m.phone ? ` | Phone: ${m.phone}` : ""}`;
+    });
+
+    await sendEmail({
+      to: user.email,
+      subject: `[${tenant.name}] ${expiring.length} Member(s) Expiring / Expired`,
+      text: `Hello,\n\nHere are the active members in ${tenant.name} whose memberships are expired or expiring within 7 days:\n\n${lines.join("\n")}\n\n— AttendanceTracker`,
+    });
+
+    await recordAuditLog({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      action: "alerts.expiry_digest_sent",
+      target: user.email,
+      details: `members_count=${expiring.length}`,
+    });
+
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to send email.",
+    };
   }
 }

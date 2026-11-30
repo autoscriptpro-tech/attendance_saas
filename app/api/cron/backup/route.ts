@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { desc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { attendance_logs, members, tenants } from "@/db/schema";
+import { attendance_logs, members, tenants, users } from "@/db/schema";
 import { uploadObject } from "@/lib/storage";
 import { recordAuditLog } from "@/lib/audit";
+import { isMailerConfigured, sendEmail } from "@/lib/mailer";
+import { formatDateOnly, getDaysRemaining } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,8 @@ export async function GET(request: Request) {
 
     const dateTag = new Date().toISOString().split("T")[0];
     const backedUp: string[] = [];
+    const alertsSent: string[] = [];
+    const mailerReady = isMailerConfigured();
 
     for (const tenant of activeTenants) {
       const [tenantMembers, tenantLogs] = await Promise.all([
@@ -55,11 +59,63 @@ export async function GET(request: Request) {
         details: `members=${tenantMembers.length}, logs=${tenantLogs.length}`,
       });
       backedUp.push(tenant.id);
+
+      // Automated Expiry Alert Email (if Gmail SMTP is configured)
+      if (mailerReady && tenant.admin_user_id) {
+        const expiringMembers = tenantMembers.filter((m) => {
+          if (!m.is_active || !m.membership_valid_until) return false;
+          const d = getDaysRemaining(m.membership_valid_until);
+          return d >= 0 && d <= 3;
+        });
+        const tenantDaysLeft = getDaysRemaining(tenant.valid_until);
+
+        if (expiringMembers.length > 0 || tenantDaysLeft <= 3) {
+          const [adminUser] = await db
+            .select({ email: users.email })
+            .from(users)
+            .where(eq(users.id, tenant.admin_user_id))
+            .limit(1);
+
+          if (adminUser?.email) {
+            const parts: string[] = [];
+            if (tenantDaysLeft <= 3) {
+              parts.push(
+                `Notice: Your organization license for ${tenant.name} expires in ${tenantDaysLeft} day(s) on ${formatDateOnly(tenant.valid_until)}.`
+              );
+            }
+            if (expiringMembers.length > 0) {
+              const memberLines = expiringMembers.map(
+                (m) =>
+                  `• ${m.full_name} (${m.reg_no}) — expires ${formatDateOnly(m.membership_valid_until)}`
+              );
+              parts.push(
+                `Members expiring in the next 3 days:\n${memberLines.join("\n")}`
+              );
+            }
+
+            await sendEmail({
+              to: adminUser.email,
+              subject: `[${tenant.name}] Daily Expiry Alert`,
+              text: `Hello,\n\n${parts.join("\n\n")}\n\n— AttendanceTracker`,
+            });
+
+            await recordAuditLog({
+              tenantId: tenant.id,
+              actorEmail: "system@cron",
+              action: "alerts.expiry_email_sent",
+              target: adminUser.email,
+              details: `expiring_members=${expiringMembers.length}, tenant_days_left=${tenantDaysLeft}`,
+            });
+            alertsSent.push(adminUser.email);
+          }
+        }
+      }
     }
 
     return NextResponse.json({
       ok: true,
       tenantsBackedUp: backedUp.length,
+      alertsSent: alertsSent.length,
       date: dateTag,
     });
   } catch (err: unknown) {
