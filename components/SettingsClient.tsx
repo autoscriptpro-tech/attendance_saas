@@ -9,6 +9,7 @@ import {
   deleteStaffUser,
   toggleStaffStatus,
   runManualCloudBackup,
+  sendTestAlertEmail,
 } from "@/app/dashboard/settings/actions";
 import {
   CalendarDays,
@@ -21,6 +22,7 @@ import {
   CheckCircle2,
   ExternalLink,
   X,
+  Mail,
 } from "lucide-react";
 
 const WEEKDAYS = [
@@ -37,12 +39,14 @@ interface SettingsClientProps {
   tenant: Tenant;
   staffUsers: StaffUser[];
   auditLogs: AuditLog[];
+  mailerConfigured: boolean;
 }
 
 export default function SettingsClient({
   tenant,
   staffUsers,
   auditLogs,
+  mailerConfigured,
 }: SettingsClientProps) {
   const [workingDays, setWorkingDays] = useState<number[]>(
     tenant.working_days || [1, 2, 3, 4, 5, 6]
@@ -56,6 +60,7 @@ export default function SettingsClient({
   const [creatingStaff, setCreatingStaff] = useState(false);
 
   const [backingUp, setBackingUp] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
   const [backupUrl, setBackupUrl] = useState<string | null>(null);
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -126,6 +131,20 @@ export default function SettingsClient({
         text: `${staff.email} is now ${!staff.is_active ? "Active" : "Disabled"}.`,
       });
     }
+  };
+
+  const lastEmailAudit = auditLogs.find((l) => l.action.startsWith("alerts."));
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    setMessage(null);
+    const res = await sendTestAlertEmail();
+    setSendingTestEmail(false);
+    setMessage(
+      res.success
+        ? { type: "success", text: "Test alert email sent! Check your inbox." }
+        : { type: "error", text: res.error || "Failed to send test email." }
+    );
   };
 
   const handleBackupNow = async () => {
@@ -375,7 +394,34 @@ export default function SettingsClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border ${
+                mailerConfigured
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  : "bg-slate-100 border-slate-200 text-slate-600"
+              }`}
+            >
+              Email Alerts: {mailerConfigured ? "Configured" : "Not Configured"}
+              {lastEmailAudit ? ` (Last: ${formatDate(lastEmailAudit.created_at)})` : ""}
+            </span>
+
+            {mailerConfigured && (
+              <button
+                type="button"
+                onClick={handleSendTestEmail}
+                disabled={sendingTestEmail}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {sendingTestEmail ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Mail className="w-3.5 h-3.5" />
+                )}
+                <span>Send Test Email</span>
+              </button>
+            )}
+
             {backupUrl && (
               <a
                 href={backupUrl}

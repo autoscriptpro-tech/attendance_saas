@@ -8,6 +8,7 @@ import { attendance_logs, members, tenants, users } from "@/db/schema";
 import { getTenantContext } from "@/lib/tenant-auth";
 import { recordAuditLog } from "@/lib/audit";
 import { getPresignedDownloadUrl, uploadObject } from "@/lib/storage";
+import { isMailerConfigured, sendEmail } from "@/lib/mailer";
 
 async function requireTenantAdmin() {
   const ctx = await getTenantContext();
@@ -242,6 +243,41 @@ export async function runManualCloudBackup() {
     return {
       success: false,
       error: err instanceof Error ? err.message : "Cloud backup failed.",
+    };
+  }
+}
+
+export async function sendTestAlertEmail() {
+  try {
+    const { tenant, user } = await requireTenantAdmin();
+
+    if (!isMailerConfigured()) {
+      return {
+        success: false,
+        error: "Gmail SMTP is not configured. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel env vars.",
+      };
+    }
+
+    await sendEmail({
+      to: user.email,
+      subject: `[${tenant.name}] Test Email Alert — AttendanceTracker`,
+      text: `Hello,\n\nYour automated Gmail SMTP alerts for ${tenant.name} are working properly.\n\n— AttendanceTracker`,
+    });
+
+    await recordAuditLog({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      action: "alerts.test_email_sent",
+      target: user.email,
+    });
+
+    revalidatePath("/dashboard/settings");
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to send test email.",
     };
   }
 }

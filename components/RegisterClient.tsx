@@ -69,12 +69,12 @@ export default function RegisterClient({
     let absentCount = 0;
 
     const cells = days.map((d) => {
+      if (d.isHoliday) return "H";
       if (d.isFuture || d.dateStr < joinDateStr) return "·";
       if (memberPresent.has(d.dateStr)) {
         presentCount++;
         return "P";
       }
-      if (d.isHoliday) return "H";
       absentCount++;
       return "A";
     });
@@ -126,7 +126,7 @@ export default function RegisterClient({
               Monthly Attendance Register
             </h2>
             <p className="text-xs text-slate-500">
-              {tenantName} &bull; P = Present, A = Absent, H = Holiday/Off, · = N/A
+              {tenantName} &bull; P = Present, A = Absent, H = Holiday/Off ({days.filter((d) => d.isHoliday).length} days), · = N/A
             </p>
           </div>
         </div>

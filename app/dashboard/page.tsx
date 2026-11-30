@@ -6,7 +6,7 @@ import { getTenantContext } from "@/lib/tenant-auth";
 import { isMailerConfigured } from "@/lib/mailer";
 import MemberTable from "@/components/MemberTable";
 import ExpiryAlertsCard from "@/components/ExpiryAlertsCard";
-import { Users, UserCheck, CalendarCheck, Camera } from "lucide-react";
+import { Users, UserCheck, CalendarCheck, Camera, CalendarRange } from "lucide-react";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -48,50 +48,69 @@ export default async function DashboardPage() {
 
   const totalMembers = members.length;
   const activeMembers = members.filter((m) => m.is_active).length;
+  const activePct = totalMembers > 0 ? Math.round((activeMembers / totalMembers) * 100) : 0;
 
   return (
-    <div className="space-y-8">
-      {/* Welcome Banner & Quick Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+    <div className="space-y-6">
+      {/* Welcome Hero Banner & Quick Actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-indigo-600 via-indigo-700 to-slate-900 text-white p-6 rounded-2xl shadow-md">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-indigo-100 mb-2">
+            {tenant.name} &bull; Organization Portal
+          </span>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
             Member Management
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Manage your organization&apos;s registered members, generate QR identity passes, and configure registration numbers.
+          <p className="text-xs sm:text-sm text-indigo-100/90 mt-1 max-w-2xl">
+            Manage registered members, upload profile photos, print bulk QR badges, and monitor attendance in real time.
           </p>
         </div>
 
-        <Link
-          href="/dashboard/scanner"
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-indigo-600/20 transition-all cursor-pointer whitespace-nowrap"
-        >
-          <Camera className="w-4 h-4" />
-          <span>Launch QR Scanner</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/dashboard/register"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl text-sm font-semibold transition-all whitespace-nowrap"
+          >
+            <CalendarRange className="w-4 h-4" />
+            <span>Monthly Register</span>
+          </Link>
+
+          <Link
+            href="/dashboard/scanner"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white hover:bg-indigo-50 text-indigo-700 rounded-xl text-sm font-bold shadow-sm transition-all whitespace-nowrap"
+          >
+            <Camera className="w-4 h-4" />
+            <span>Launch QR Scanner</span>
+          </Link>
+        </div>
       </div>
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-indigo-500 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Total Members
             </p>
             <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">{totalMembers}</h3>
-            <p className="text-xs text-slate-400 mt-1">Registered in database</p>
+            <p className="text-xs text-slate-400 mt-1">Registered in Neon DB</p>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
             <Users className="w-6 h-6" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-emerald-600">
+            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
               Active Members
             </p>
-            <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">{activeMembers}</h3>
+            <div className="flex items-baseline gap-2 mt-1">
+              <h3 className="text-2xl sm:text-3xl font-bold text-slate-900">{activeMembers}</h3>
+              <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                {activePct}%
+              </span>
+            </div>
             <p className="text-xs text-slate-400 mt-1">Eligible for check-in</p>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
@@ -99,9 +118,9 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-blue-500 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-blue-600">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
               Today&apos;s Check-Ins
             </p>
             <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">

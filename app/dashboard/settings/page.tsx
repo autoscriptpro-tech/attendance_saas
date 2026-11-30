@@ -3,6 +3,7 @@ import { and, desc, eq, notInArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { audit_logs, users } from "@/db/schema";
 import { getTenantContext } from "@/lib/tenant-auth";
+import { isMailerConfigured } from "@/lib/mailer";
 import SettingsClient from "@/components/SettingsClient";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,7 @@ export default async function SettingsPage() {
       tenant={tenant}
       staffUsers={staffUsers}
       auditLogs={recentAudits}
+      mailerConfigured={isMailerConfigured()}
     />
   );
 }
